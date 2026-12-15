@@ -98,7 +98,7 @@ img, picture, svg { display: block; max-width: 100%; height: auto; }
 .masthead h1, .masthead p { grid-column: 2; }
 .masthead h1 { font-size: 18px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; }
 .masthead p { color: var(--muted); }
-.avatar { width: 48px; height: 48px; object-fit: cover; background: var(--rule); }
+.avatar { width: 48px; height: 48px; object-fit: cover; }
 
 .row { display: grid; grid-template-columns: var(--label) 1fr; align-items: baseline; }
 .row + .row {

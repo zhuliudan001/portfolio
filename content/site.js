@@ -27,7 +27,7 @@ const SITE = {
 
   /* 只公开单位与起止时间：职位、专业等其它信息不公开，note 缺省（template.js 允许它为空）。 */
   experience: [
-    { monogram: '黄', name: '黄石市华青网络科技有限公司', meta: '2022 — 至今' },
+    { monogram: '华', name: '华青网络科技有限公司', meta: '2022 — 至今' },
     { monogram: '湖', name: '湖北职业技术学院', meta: '2019 — 2022' },
   ],
 
