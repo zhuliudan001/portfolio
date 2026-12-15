@@ -245,11 +245,12 @@ test('悬停规则只存在于可精确指针的媒体块内', () => {
 });
 
 /* 巡游鲨鱼层的三条硬要求：不吃指针、正文压在它上面、该静止时彻底消失。
-   少任何一条都是「看起来对、上线咬人」那类。 */
+   少任何一条都是「看起来对、上线咬人」那类。
+   另加 white-space: pre —— 字符画每行靠尾随空格凑等宽，开了折行整只鲨鱼就散架。 */
 function assertSharkLayer(css) {
   const shark = (css.match(/\.shark \{([^}]*)\}/) || [])[1];
   assert.ok(shark, '缺 .shark 规则');
-  for (const decl of ['position: fixed', 'inset: 0', 'z-index: 0', 'pointer-events: none']) {
+  for (const decl of ['position: fixed', 'left: 0', 'top: 0', 'z-index: 0', 'pointer-events: none', 'white-space: pre']) {
     assert.ok(shark.includes(decl), `.shark 缺 ${decl}`);
   }
   const lift = (css.match(/\.masthead, main \{([^}]*)\}/) || [])[1];
@@ -259,8 +260,24 @@ function assertSharkLayer(css) {
   assert.ok(/@media print \{[\s\S]*\.shark \{ display: none; \}/.test(css), '打印时没隐藏鲨鱼');
 }
 
-test('巡游鲨鱼层：固定铺满、不吃指针、正文在上、reduced-motion 与打印隐藏', () => {
+test('巡游鲨鱼层：固定定位、不吃指针、正文在上、reduced-motion 与打印隐藏', () => {
   assertSharkLayer(cssPlain);
+});
+
+/* 字符画是单色线稿，没有填充层可压对比度，全靠这一个色值同时管「看不看得见」与「抢不抢字」。
+   低于 1.5 剪影就化了，高于 2.4 它游到段落底下会跟正文抢层级 —— 两头都要钉。 */
+function assertSharkContrast(css) {
+  const { contrast } = require('../scripts/util.js');
+  for (const [cond, bg, tag] of [[undefined, '#ffffff', '浅色'], [DARK_COND, '#0e0e0e', '深色']]) {
+    const hex = declOf(css, ':root', '--shark', cond);
+    assert.ok(hex, `${tag}：缺 --shark`);
+    const ratio = contrast(hex, bg);
+    assert.ok(ratio >= 1.5 && ratio <= 2.4, `${tag}：--shark ${hex} 对 ${bg} 的对比度是 ${ratio.toFixed(2)}，不在 1.5–2.4 带内`);
+  }
+}
+
+test('鲨鱼字符画用色与页面底色的对比度落在 1.5–2.4 带内（浅色与深色各一档）', () => {
+  assertSharkContrast(cssPlain);
 });
 
 /* 判别力对照：Task 6 评审的七种变异（M1/M4/M5/M6/M7/M9/M10）在旧断言下全绿。
@@ -290,9 +307,13 @@ test('上述结构断言逐条可证伪（七种变异 + 原件对照）', () =>
     /* 鲨鱼层四条：每条只削自己那块 —— reduced-motion 用「块首后停在第一个顶格 }」，print 用捕获组
        只删块内的 .shark 一行。若写成宽松的 [\s\S]*?\}，一条变异会顺带削掉另一条，说不清是谁拦的。 */
     ['鲨鱼层去掉 pointer-events', cssPlain.replace('pointer-events: none;', ''), assertSharkLayer],
+    ['鲨鱼层去掉 white-space: pre', cssPlain.replace('white-space: pre;', ''), assertSharkLayer],
     ['正文没抬层', cssPlain.replace('.masthead, main { position: relative; z-index: 1; }', ''), assertSharkLayer],
     ['reduced-motion 没隐藏鲨鱼', cssPlain.replace(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/, ''), assertSharkLayer],
     ['打印时没隐藏鲨鱼', cssPlain.replace(/(@media print \{[\s\S]*?)\.shark \{ display: none; \}/, '$1'), assertSharkLayer],
+    ['--shark 加重到抢正文', withDecl(cssPlain, ':root', '--shark', '#8a8a8a'), assertSharkContrast],
+    ['--shark 压暗到看不见', withDecl(cssPlain, ':root', '--shark', '#e6e6e6'), assertSharkContrast],
+    ['深色 --shark 被浅色值顶包', withDecl(cssPlain, ':root', '--shark', '#bdbdbd', DARK_COND), assertSharkContrast],
   ];
   for (const [name, mutated, helper] of mutations) {
     assert.notStrictEqual(mutated, cssPlain, `${name}：变异没有改动字符串，等于没做变异`);
@@ -300,7 +321,8 @@ test('上述结构断言逐条可证伪（七种变异 + 原件对照）', () =>
   }
   // 原件对照：变异夹具没把好端端的 CSS 改坏，也证明这些助手不是「怎么喂都红」
   for (const helper of [assertAccentPairing, assertDashMechanism, assertIndexTracks, assertFocusVisible,
-    assertBodyTypography, assertCaseLabelToken, assertNoExternalAssets, assertHoverInsidePointerBlock, assertSharkLayer]) {
+    assertBodyTypography, assertCaseLabelToken, assertNoExternalAssets, assertHoverInsidePointerBlock,
+    assertSharkLayer, assertSharkContrast]) {
     assert.doesNotThrow(() => helper(cssPlain));
   }
 });

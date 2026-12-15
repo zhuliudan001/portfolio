@@ -36,10 +36,22 @@ test('accent 双向对比度达标', () => {
   }
 });
 
-test('个人信息字段集中在 site.js 且都带占位标记', () => {
-  const fields = ['name', 'email', 'phone', 'wechat', 'github'];
-  for (const k of fields) assert.ok(typeof SITE.contact[k] === 'string' && SITE.contact[k].length, `缺字段 ${k}`);
-  assert.ok(SITE.占位.length >= fields.length, '占位标记数量不足');
+test('个人信息只留公开字段，且不再残留占位假数据', () => {
+  /* 用户只授权公开姓名、邮箱、GitHub 与两段经历；电话/微信按「其他不公开」删掉。
+     占位清单必须为空 —— 它非空时 build.js 会打印「上线前替换」，而清单里已经没有假数据可替换。 */
+  for (const k of ['name', 'email', 'github']) {
+    assert.ok(typeof SITE.contact[k] === 'string' && SITE.contact[k].length, `缺字段 ${k}`);
+  }
+  for (const k of ['phone', 'wechat']) {
+    assert.ok(!(k in SITE.contact), `${k} 已按「其他不公开」删除，不该还留在 site.js 里`);
+  }
+  assert.deepStrictEqual(SITE.占位, [], '占位清单应为空：真实信息已填齐');
+  const dump = JSON.stringify(SITE);
+  for (const fake of ['example.com', 'yourusername', 'your_wechat_id', '你的名字', '138****', 'wxid_']) {
+    assert.ok(!dump.includes(fake), `site.js 里还留着占位假数据「${fake}」`);
+  }
+  /* github 存不带协议的形式：template.js 拼 href 时固定补 https://，写成完整 URL 会拼成 https://https://… */
+  assert.ok(!/^https?:\/\//.test(SITE.contact.github), 'github 存了协议头，模板会拼出 https://https://…');
 });
 
 const fs = require('node:fs');

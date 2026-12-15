@@ -1,5 +1,5 @@
 /* 纯函数模板层：只从入参取值，不读全局、不 require 内容文件、不碰文件系统。
-   产物零外部依赖；首页允许一段内联 canvas 脚本（见 docs/superpowers/specs/2026-10-14-swimming-shark-design.md），
+   产物零外部依赖；首页允许一段内联脚本驱动 ASCII 字符画鲨鱼（见 docs/superpowers/specs/2026-10-14-swimming-shark-design.md），
    详情页仍然零 JavaScript —— 无 <script>/无 fetch/无外链字体，全部产物可直接从 file:// 打开。 */
 const { esc } = require('./util.js');
 const { categoryName } = require('./curate.js');
@@ -27,7 +27,7 @@ ${DOCTYPE}
 <link rel="stylesheet" href="${prefix}css/style.css">
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}>
-${shark ? sharkCanvas() : ''}
+${shark ? sharkLayer() : ''}
 ${inner}
 ${shark ? sharkScript(shark) : ''}
 </body>
@@ -41,10 +41,10 @@ ${avatar ? `<img class="avatar" src="${esc(avatar)}" alt="${esc(name)}" width="4
 <p class="muted">${esc(tagline)}</p>
 </header>`;
 
-/* 首页巡游鲨鱼：canvas 放 body 最前，脚本放最后。
+/* 首页巡游鲨鱼：字符画放 body 最前，脚本放最后。
    motion 是 scripts/shark-motion.js 剥掉 CommonJS 导出后的原样源码 ——
    测的那份与跑的那份是同一段文字，这里只写 DOM 胶水。 */
-const sharkCanvas = () => '<canvas class="shark" aria-hidden="true" width="0" height="0"></canvas>';
+const sharkLayer = () => '<pre class="shark" aria-hidden="true"></pre>';
 
 function sharkScript(motion) {
   /* 'use strict'; 必须是 IIFE 的第一行 —— 放在插值进来的运动源码之后就不在指令序列里，
@@ -53,39 +53,40 @@ function sharkScript(motion) {
 (function () {
 'use strict';
 ${motion}
-var canvas = document.querySelector('canvas.shark');
-if (!canvas || !canvas.getContext) return;
+var el = document.querySelector('pre.shark');
+if (!el) return;
 if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-var ctx = canvas.getContext('2d');
-/* getContext 存在 ≠ 拿得到上下文：浏览器耗尽画布上下文时它返回 null，那是文档化行为。
-   装饰动效拿不到上下文就整个不启动，而不是让 render 第一帧就抛。
-   （反过来不给 requestAnimationFrame 加存在性判断：没有 rAF 的浏览器也没有可用的 canvas。） */
-if (!ctx) return;
 /* 种子按天稳定：同一天内刷新，鲨鱼的起点与朝向一致（否则每刷一次就换一个地方，
    截图核对与观感调试全被打断），隔天换一条路线。
    不用 sessionStorage 存坐标（那能做到「刷新后接着游」）—— 本站产物必须在 file:// 下可用，
    而 file:// 是不透明源，那边存储会直接抛 SecurityError，为一个装饰动效不值。 */
 var rand = mulberry32(Math.floor(Date.now() / 864e5) >>> 0);
-var pointer = null, state = null, raf = 0, last = 0;
+var pointer = null, state = null, raf = 0, last = 0, shown = '', artW = 0, artH = 0;
+/* 字符画盒子只在 resize 时量一次：每帧读 offsetWidth 会逼浏览器在动画里反复重排，
+   而两帧等宽等高（shark-motion.js 的帧完整性锁钉住），量一次就够。 */
 function view() {
-  var w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
-  return { w: w, h: h, dpr: Math.min(window.devicePixelRatio || 1, 2),
-    dark: !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) };
+  return { w: Math.max(1, window.innerWidth), h: Math.max(1, window.innerHeight), artW: artW, artH: artH };
 }
 function size() {
+  /* 空 <pre> 的盒子是 0×0，拿它算 bounds 会把活动范围算成整个视口，鲨鱼第一步就游出屏幕。
+     所以先塞一帧再量。 */
+  if (!shown) { shown = FRAMES[0].join('\\n'); el.textContent = shown; }
+  artW = el.offsetWidth;
+  artH = el.offsetHeight;
   var v = view();
-  canvas.width = Math.round(v.w * v.dpr);
-  canvas.height = Math.round(v.h * v.dpr);
-  canvas.style.width = v.w + 'px';
-  canvas.style.height = v.h + 'px';
   state = state ? clampInto(state, v) : initialState(v, rand);
 }
 function frame(now) {
   var v = view();
   var dt = last ? (now - last) / 1000 : 1 / 60;
   last = now;
-  state = step(state, v, dt, rand, pointer);
-  render(ctx, state, v);
+  state = step(state, v, dt, pointer);
+  var art = frameFor(state);
+  if (art !== shown) { el.textContent = art; shown = art; }
+  /* 字符画不能旋转，朝向只有左右两档：朝左时整体水平镜像。
+     镜像的是字形本身，所以 / 与 \\ 互换是免费的，不需要另备一套朝左的画。 */
+  el.style.transform = 'translate(' + state.x.toFixed(1) + 'px,' + renderY(state).toFixed(1) + 'px)'
+    + (state.dir < 0 ? ' scaleX(-1)' : '');
   raf = window.requestAnimationFrame(frame);
 }
 function start() { if (!raf) { last = 0; raf = window.requestAnimationFrame(frame); } }
@@ -130,10 +131,11 @@ function homePage(ctx) {
     rows.push(row('精选项目', `<ol class="index">${featured.map(indexItem).join('')}</ol>`));
   }
 
-  const exp = (site.experience || []).filter((e) => e.name && e.note);
+  /* note（职位/专业）可以不公开：只凭 name 入选，缺省时 oneLine 传空串，模板仍按四栏出格。 */
+  const exp = (site.experience || []).filter((e) => e.name);
   if (exp.length) {
     rows.push(row('经历', `<ol class="index">${exp.map((e) => indexItem({
-      monogram: e.monogram, name: e.name, oneLine: e.note, meta: e.meta, href: '', slug: '',
+      monogram: e.monogram, name: e.name, oneLine: e.note || '', meta: e.meta, href: '', slug: '',
     })).join('')}</ol>`));
   }
 
@@ -192,4 +194,4 @@ ${row('下一节', `<p><a class="ul" href="../index.html">回到首页</a></p>`)
 }
 
 /* layout 仅本模块内部使用（homePage/casePage 调用），全仓 grep 无外部/测试引用，故不再导出。 */
-module.exports = { row, indexItem, plainItem, homePage, casePage, sharkCanvas, sharkScript };
+module.exports = { row, indexItem, plainItem, homePage, casePage, sharkLayer, sharkScript };

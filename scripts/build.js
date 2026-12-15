@@ -120,6 +120,7 @@ function assertContext(ctx) {
 }
 
 function reportPlaceholders(site) {
+  if (!site.占位.length) return;
   console.log(`提示：${site.占位.length} 个个人字段为占位假数据，上线前替换 content/site.js：${site.占位.join(', ')}`);
 }
 

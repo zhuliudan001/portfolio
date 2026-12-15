@@ -1,9 +1,9 @@
-/* 全站点唯一的个人身份信息来源。值为占位假数据，上线前必须替换。
-   新增字段时同步在 SITE.占位 中登记，build.js 会打印待替换清单。
+/* 全站点唯一的个人身份信息来源。
+   新增字段时同步在 SITE.占位 中登记，build.js 会打印待替换清单（清单为空即无待替换项）。
    约定：除本文件外，任何模板/脚本不得出现姓名、邮箱、电话、微信、GitHub 的具体值。
    about/now/experience 之外的一切事实性数字都来自 scripts/scan.js + scripts/curate.js 的实测结果。 */
 const SITE = {
-  name: '你的名字', // 占位
+  name: 'keith',
   tagline: 'uni-app 小程序与 H5 开发工程师',
 
   /* about 是自我介绍，不是仓库统计：这里不写「多少个工程 / 多少页 / 几类业务」那类数字，
@@ -25,18 +25,17 @@ const SITE = {
   now: '近期在推进拼豆小程序（canvas 图纸导出 + 手拼 SSE 进度流），'
     + '同时在维护水利地图的 live-player 云台监控。',
 
+  /* 只公开单位与起止时间：职位、专业等其它信息不公开，note 缺省（template.js 允许它为空）。 */
   experience: [
-    { monogram: '某', name: '某科技公司', note: '多个小程序与 H5 项目的开发与维护，uni-app 一套代码同时出微信端与 H5', meta: '前端开发工程师 · 2022.06 — 至今', 占位: true },
-    { monogram: '某', name: '某互联网公司', note: '电商平台前端与后台管理系统开发', meta: '前端开发实习生 · 2021.03 — 2022.05', 占位: true },
-    { monogram: '学', name: '某大学', note: '计算机科学与技术 · 本科', meta: '2018.09 — 2022.06', 占位: true },
+    { monogram: '黄', name: '黄石市华青网络科技有限公司', meta: '2022 — 至今' },
+    { monogram: '湖', name: '湖北职业技术学院', meta: '2019 — 2022' },
   ],
 
+  /* github 存不带协议的形式：template.js 拼 href 时固定补 https://，写成完整 URL 会拼成 https://https://… */
   contact: {
-    name: '你的名字', // 占位
-    email: 'your-email@example.com', // 占位
-    phone: '+86 138****1234', // 占位
-    wechat: 'your_wechat_id', // 占位
-    github: 'github.com/yourusername', // 占位
+    name: 'keith',
+    email: '3133434523@qq.com',
+    github: 'github.com/zhuliudan001',
   },
 
   /* 首页「技术」块：一份前端工程师常见技术栈，按招聘 JD 的分组口径写，不跟某个项目绑定，
@@ -53,8 +52,8 @@ const SITE = {
 
     avatar: 'img/avatar.png',
 
-  /* 待替换清单：build.js（Task 7）按此表打印提醒。experience 三条整条为占位，合并成一个键。 */
-  占位: ['name', 'contact.name', 'contact.email', 'contact.phone', 'contact.wechat', 'contact.github', 'experience[0-2]'],
+  /* 待替换清单：build.js 按此表打印提醒。真实信息已填齐，清单为空。 */
+  占位: [],
 };
 
 module.exports = { SITE };

@@ -11,11 +11,12 @@
   --fg: #111;
   --muted: #767676;
   --rule: #e6e6e6;
+  --shark: #bdbdbd;
   --label: 88px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0e0e0e; --fg: #ececec; --muted: #8e8e8e; --rule: #262626; }
+  :root { --bg: #0e0e0e; --fg: #ececec; --muted: #8e8e8e; --rule: #262626; --shark: #454545; }
 }
 
 .case-study { --label: 150px; }
@@ -65,14 +66,22 @@ img, picture, svg { display: block; max-width: 100%; height: auto; }
   transition: text-decoration-color 150ms ease-out;
 }
 
-/* 巡游鲨鱼：固定铺满视口、不吃指针、永远在正文之下。
-   定位元素默认会盖在普通流之上，所以正文必须显式抬一层，否则鲨鱼会糊在字上。 */
+/* 巡游鲨鱼：一段等宽字符画，钉在视口左上角，由脚本的 transform 推着走。
+   不吃指针、选不中、不进无障碍树、永远在正文之下 —— 定位元素默认会盖在普通流之上，
+   所以正文必须显式抬一层，否则字符画会糊在字上。
+   white-space: pre 是硬要求：字符画的每一行都靠尾随空格凑等宽，开了折行它就散架。 */
 .shark {
   position: fixed;
-  inset: 0;
+  left: 0;
+  top: 0;
   z-index: 0;
-  display: block;
   pointer-events: none;
+  user-select: none;
+  white-space: pre;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--shark);
 }
 .masthead, main { position: relative; z-index: 1; }
 
