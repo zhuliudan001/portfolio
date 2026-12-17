@@ -1,6 +1,6 @@
 # CLAUDE.md — portfolio
 
-编辑式单栏静态作品集（参考 preetsuthar.me）。构建期由 Node 脚本扫描「扫描根」仓库里的兄弟 uni-app 项目、生成纯 HTML（零运行时依赖、零 JavaScript）。无 package.json、无构建工具链，Node ≥ 18 直接跑脚本。
+编辑式单栏静态作品集。构建期由 Node 脚本扫描「扫描根」仓库里的兄弟 uni-app 项目、生成纯 HTML（零运行时依赖、零 JavaScript）。无 package.json、无构建工具链，Node ≥ 18 直接跑脚本。
 
 ## 管线
 

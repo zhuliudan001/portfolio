@@ -5,7 +5,7 @@ const { FEATURED } = require('../content/featured.js');
 
 const css = fs.readFileSync(require.resolve('../css/style.css'), 'utf8');
 
-test('核心 token 与参考站一致（中文三处调整除外）', () => {
+test('核心 token 与版式一致（中文三处调整除外）', () => {
   for (const t of ['--bg:#fff', '--fg:#111', '--muted:#767676', '--rule:#e6e6e6', '--label:88px']) {
     assert.ok(css.replace(/\s+/g, '').includes(t), `缺 token ${t}`);
   }

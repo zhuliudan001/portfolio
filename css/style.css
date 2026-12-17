@@ -1,4 +1,4 @@
-/* 设计系统：源自 preetsuthar.me/style.css 的 token 与版式，为中文做三处调整
+/* 设计系统：单栏编辑式版式的 token 与版式，为中文做三处调整
    1) --label 112px → 88px（中文标签仅 2–4 字）
    2) line-height 1.6 → 1.7（汉字无降部，需更多行距）
    3) 字栈补 PingFang SC / Microsoft Yahei

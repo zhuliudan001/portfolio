@@ -4,14 +4,14 @@
 
 ## 1. 目标
 
-把 `portfolio/` 从 Three.js 沉浸式「代码星系」重构为参考 https://preetsuthar.me 的编辑式单栏静态作品集：内容策展自上级仓库的兄弟小程序项目，构建期生成 HTML，产物零 JS。
+把 `portfolio/` 从 Three.js 沉浸式「代码星系」重构为编辑式单栏静态作品集：内容策展自上级仓库的兄弟小程序项目，构建期生成 HTML，产物零 JS。
 
 ## 2. 非目标
 
 - 不改动 `portfolio/` 之外任何文件（只读扫描兄弟目录是既有设计例外，写入禁止）
 - 不动 `portfolio/.kilo/`（Kilo 工具的 worktree 副本，非本项目产物）
 - 不做图片/截图展示（仓库内无可用项目截图资源，`assets/` 为空）
-- 不做主题切换开关、不做运行时筛选交互（参考站即零 JS）
+- 不做主题切换开关、不做运行时筛选交互（产物保持零 JS）
 
 ## 3. 已确认决策
 
@@ -22,7 +22,7 @@
 | 渲染方式 | 构建期生成静态 HTML（`node scripts/build.js`） |
 | 项目策展 | 精选 10 条（有详情页）+ Archive 归档其余 |
 | 个人身份信息 | 派生统计只写可核实事实；未提供的个人字段用假数据占位，集中在一个文件内便于替换 |
-| 视觉基准 | preetsuthar.me 的 `style.css`（已抓取全文，约 5.8KB） |
+| 视觉基准 | 单栏编辑式版式的排版 token：760px 栏宽、14px/450、虚线分隔、反白内联等 |
 
 占位假数据的标记约定：`content/site.js` 中每个占位字段附 `占位: true` 标记，页面上渲染为正常外观的假值（如 `某科技公司`、`your-email@example.com`），`build.js` 汇总打印「N 个字段待替换」清单（仅告警，不失败）。除 `site.js` 外任何文件不得出现个人身份假数据。
 
@@ -109,19 +109,19 @@ portfolio/
 
 **内容可溯源规则**：精选的每条「要点」必须对应真实代码位置，实现时逐个读该项目的 `pages.json` / `CLAUDE.md` / 关键组件后撰写，并在 `featured.js` 里以注释标出依据（如 `// 依据: 西有空间/components/plate-keyboard`）。写不出依据的要点不写。## 8. 设计系统（css/style.css）
 
-沿用参考站原样值：`box-sizing` 全局 reset、`--bg:#fff --fg:#111 --muted:#767676 --rule:#e6e6e6`、`prefers-color-scheme:dark` 下 `#0e0e0e/#ececec/#8e8e8e/#262626`、body `max-width:760px; margin:auto; padding:4rem 2rem`、`font-size:14px; font-weight:450`、`a{color:inherit;text-decoration:none}`、`:focus-visible{outline:2px solid currentColor;outline-offset:2px}`、`.hl`（fg 底 bg 字的反白内联）、`.ul`（`--rule` 色下划线，hover 转 currentColor，`text-underline-offset:.22em`）、`.index`（4 栏 grid、行间 `linear-gradient(… 50%, transparent 50%)` + `background-size:6px 1px` 虚线、hover 整行 accent 底 + bg 字）、`.plain`（flex 两端对齐）、`.row + .row`（`margin-top:2rem; padding-top:2rem` + 12px 虚线）、`--label`（`.case-study` 独立值）。
+采用如下基础 token：`box-sizing` 全局 reset、`--bg:#fff --fg:#111 --muted:#767676 --rule:#e6e6e6`、`prefers-color-scheme:dark` 下 `#0e0e0e/#ececec/#8e8e8e/#262626`、body `max-width:760px; margin:auto; padding:4rem 2rem`、`font-size:14px; font-weight:450`、`a{color:inherit;text-decoration:none}`、`:focus-visible{outline:2px solid currentColor;outline-offset:2px}`、`.hl`（fg 底 bg 字的反白内联）、`.ul`（`--rule` 色下划线，hover 转 currentColor，`text-underline-offset:.22em`）、`.index`（4 栏 grid、行间 `linear-gradient(… 50%, transparent 50%)` + `background-size:6px 1px` 虚线、hover 整行 accent 底 + bg 字）、`.plain`（flex 两端对齐）、`.row + .row`（`margin-top:2rem; padding-top:2rem` + 12px 虚线）、`--label`（`.case-study` 独立值）。
 
 为中文做的三处改动（已确认）：
 
-1. `--label: 88px`（参考站 112px）。中文标签 2–4 字宽约 56px + 24px 右间距，保两列节奏不留空洞；详情页 `--label: 150px`。
-2. `line-height: 1.7`（参考站 1.6）。汉字无降部、字面率高，同字号需更多行距。
-3. `font-family` 在参考站 system-ui 栈尾追加 `PingFang SC, Hiragino Sans GB, Microsoft Yahei`（`font-weight:450` 对非可变中文字体自动回落 400，无需 hack）。
+1. `--label: 88px`（基准 112px）。中文标签 2–4 字宽约 56px + 24px 右间距，保两列节奏不留空洞；详情页 `--label: 150px`。
+2. `line-height: 1.7`（基准 1.6）。汉字无降部、字面率高，同字号需更多行距。
+3. `font-family` 在 system-ui 栈尾追加 `PingFang SC, Hiragino Sans GB, Microsoft Yahei`（`font-weight:450` 对非可变中文字体自动回落 400，无需 hack）。
 
 响应式：`@media (max-width:640px)` 下 `--label:0`、body `padding:3.5rem 1rem 3rem`、`.row` 单列 `gap:.4rem`、`.index a` 转 3 栏（`.title` 换到第 2 栏并转 muted）。悬停效果包在 `@media (hover:hover) and (pointer:fine)` 内。
 
 打印：`@media print` 强制浅色 token、accent 全部转 `--fg`、去掉虚线换为实线 `--rule`、`.index a` 无 hover 底色。
 
-参考站的 `.avatar`（48px 方块）规则一并保留在 CSS 中，但当前无头像资源，`build.js` 不输出该元素；日后 `site.js` 填了 `avatar` 路径即自动出现。
+`.avatar`（48px 方块）规则一并保留在 CSS 中，但当前无头像资源，`build.js` 不输出该元素；日后 `site.js` 填了 `avatar` 路径即自动出现。
 
 ## 9. 信息架构
 
