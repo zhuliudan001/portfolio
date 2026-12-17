@@ -10,7 +10,6 @@
 <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="case-study c-zhendongli">
-
 <div class="cs-head">
 <a class="back" href="../index.html">返回</a>
 <div class="cs-line"><span class="cs-key">[臻]</span><span class="cs-company">臻动力</span>
@@ -19,12 +18,11 @@
 <hr class="dashed">
 <main>
 <h1 class="cs-title">训练课程、社区与商城合体的健身应用</h1>
-<section class="row"><h2>概览</h2><div><p>训练课程、社区与商城合体的健身应用</p><p class="muted">臻动力（manifest 名 健身，目录名 健身）：82 个页面、2 个分包、仓库内 1 次提交，最近 2024-12-09。</p></div></section>
-<section class="row"><h2>要点</h2><div><ul class="plain"><li><span>canvas 逐帧重绘的弹幕带：measureText 量字宽排下一条起点，16ms 推进一帧，整轮划完自动重播并回传 ended 事件</span><span class="muted"></span></li><li><span>分享海报由 canvas 现绘：底图/头像/推广码三张远程图 getImageInfo 计数预载，头像 arc+clip 裁圆，再按 2 倍尺寸导出存相册</span><span class="muted"></span></li><li><span>分包按角色分账：subPackages 装代理侧经营台（产品库/在售/订单管理/提现/推广用户），subPackages2 装用户侧成长与内容（等级/金币/勋章/心得/课程播放）</span><span class="muted"></span></li><li><span>日历组件自算周、月两套日期网格，把 train_log 返回的打卡日回填成高亮格，训练记录页再用 ref 取它算好的起止区间拉同一段列表</span><span class="muted"></span></li><li><span>倒计时组件用 computed 取 $store.state.start 并 watch 它；弹幕与跟练视频也从同一路 state 订阅，训练页 dispatch changeStatus 一次，三处 watch 各自 clearInterval 同步停住</span><span class="muted"></span></li></ul></div></section>
-<section class="row"><h2>技术</h2><div><ul class="plain"><li><span>支付</span><span class="muted"></span></li><li><span>canvas</span><span class="muted"></span></li><li><span>视频</span><span class="muted"></span></li><li><span>扫码</span><span class="muted"></span></li><li><span>分包</span><span class="muted"></span></li><li><span>Vuex</span><span class="muted"></span></li></ul></div></section>
+<section class="row"><h2>概览</h2><div><p>集训练课程、运动社区、商城下单与代理经营于一体的健身应用，包含跟练课时、训练打卡、商品管理与会员成长等模块。前端负责跟练页的状态联动、弹幕与分享海报等交互实现，并完成用户端与代理端的分包组织。</p><p class="muted">臻动力（manifest 名 健身，目录名 健身）：82 个页面、2 个分包、仓库内 1 次提交，最近 2024-12-09。</p></div></section>
+<section class="row"><h2>要点</h2><div><ul class="plain points"><li><span>canvas 弹幕：measureText 量每条字宽接龙排起点，16ms 定时器逐帧左移，整轮播完自动重排重播</span><span class="muted"></span></li><li><span>弹幕缓冲：发言按进度折算已练秒数先存本地并限 5 秒一条，整轮播完才并入弹幕列表，训练结束统一补发</span><span class="muted"></span></li><li><span>状态联动：暂停经 300ms 防抖改写 start 并 dispatch 一次，倒计时、弹幕与跟练视频同看 store.start 同步停走</span><span class="muted"></span></li><li><span>分享海报：底图、头像、推广码三张远程图计数预载齐才绘制，头像圆形裁剪，2 倍尺寸导出后经相册授权保存</span><span class="muted"></span></li><li><span>日历组件：自算周、月两套网格并补齐上下月日期，按区间拉训练日志回填打卡日</span><span class="muted"></span></li></ul></div></section>
+<section class="row"><h2>技术栈</h2><div><ul class="plain tags"><li><span>uni-app · Vue 2</span></li><li><span>微信支付</span></li><li><span>Canvas 2D</span></li><li><span>视频</span></li><li><span>扫码</span></li><li><span>分包</span></li><li><span>Vuex</span></li></ul></div></section>
 <section class="row"><h2>模块</h2><div><p class="stats">共 62 个页面标题，示例 16 个</p><ul class="plain"><li><span>商城</span><span class="muted"></span></li><li><span>社区</span><span class="muted"></span></li><li><span>会员中心</span><span class="muted"></span></li><li><span>健康管家</span><span class="muted"></span></li><li><span>训练记录</span><span class="muted"></span></li><li><span>训练统计</span><span class="muted"></span></li><li><span>个人资料</span><span class="muted"></span></li><li><span>课程</span><span class="muted"></span></li><li><span>基础阶段</span><span class="muted"></span></li><li><span>训练准备</span><span class="muted"></span></li><li><span>PC肌自测</span><span class="muted"></span></li><li><span>测试训练</span><span class="muted"></span></li><li><span>测试结果</span><span class="muted"></span></li><li><span>排行榜</span><span class="muted"></span></li><li><span>签到</span><span class="muted"></span></li><li><span>分销中心</span><span class="muted"></span></li></ul></div></section>
 <section class="row"><h2>下一节</h2><div><p><a class="ul" href="../index.html">回到首页</a></p></div></section>
 </main>
-
 </body>
 </html>

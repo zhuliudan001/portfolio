@@ -225,6 +225,28 @@ test('git:false 时不执行 git 且 commits 为 0', () => {
   assert.strictEqual(row.lastCommit, '');
 });
 
+test('额外项目目录按单项目扫描；与扫描根项目重名时直接抛', () => {
+  const root = mkRoot(['根项目', { 'manifest.json': '{}', 'pages.json': '{ "pages": [] }' }]);
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-ext-'));
+  created.push(home);
+  const ext = path.join(home, '外部项目');
+  fs.mkdirSync(ext, { recursive: true });
+  fs.writeFileSync(path.join(ext, 'manifest.json'), '{ "name": "外部产品", "vueVersion": "2" }', 'utf8');
+  fs.writeFileSync(path.join(ext, 'pages.json'),
+    '{ "pages": [{ "path": "a", "style": { "navigationBarTitleText": "甲页" } }] }', 'utf8');
+
+  const rows = scanProjects(root, { git: false, extraProjects: [{ name: '外部项目', path: ext }] });
+  const row = rows.find((r) => r.dir === '外部项目');
+  assert.ok(row, '额外项目没有进入扫描结果');
+  assert.strictEqual(row.displayName, '外部产品');
+  assert.strictEqual(row.pages, 1);
+  assert.strictEqual(row.lastCommit, '');
+  assert.strictEqual(row.commits, 0);
+
+  assert.throws(() => scanProjects(root, { git: false, extraProjects: [{ name: '根项目', path: ext }] }),
+    /额外项目与扫描根下的项目重名/);
+});
+
 // —— Task 2 复审追加的 CLI 守护（扫描根不可读 → 非 0 退出且不写出 data/projects.json）——
 
 test('扫描根不可读：scanProjects 返回空行并推入「无法读取扫描根」错误', () => {

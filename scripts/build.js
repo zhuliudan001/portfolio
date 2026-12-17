@@ -11,7 +11,7 @@ const { FEATURED } = require('../content/featured.js');
 const { contrast } = require('./util.js');
 
 const OUT = path.resolve(__dirname, '..');
-const { resolveScanRoot } = require('./scan-root.js');
+const { resolveScanRoot, resolveExtraProjects } = require('./scan-root.js');
 const ROOT = resolveScanRoot();
 
 /* scan.js 的 kind 是「项目形态的内部标识」（detectKind 的返回值），不是读者看得懂的技术名：
@@ -26,6 +26,28 @@ const KIND_LABEL = {
   'webpack-subpackage': 'webpack 分包应用',
 };
 const techLabel = (kind) => KIND_LABEL[String(kind)] || kind;
+
+/* 页数口径：有小程序页面路由的项目按页面数展示；纯静态 H5 没有 pages.json，
+   pages 恒为 0 —— 直接上屏「0 页」会被读成空壳，改用形态标签。 */
+const shapeLabel = (record) => (record.pages > 0
+  ? `${record.pages} 页`
+  : (record.kind === 'static-site' ? '单页 H5' : techLabel(record.kind)));
+
+/* 详情页「技术栈」：把扫描到的形态与 signals 翻成读者认得的工程名词 */
+const KIND_STACK = {
+  uniapp: 'uni-app', 'native-wx': '原生微信小程序', 'static-site': '原生 JS', php: 'PHP', 'webpack-subpackage': 'webpack 分包应用',
+};
+const SIGNAL_LABEL = {
+  支付: '微信支付', 地图: '地图', canvas: 'Canvas 2D', 录音: '录音', 直播: '直播拉流', 视频: '视频',
+  IM: 'WebSocket', SSE: 'SSE', 扫码: '扫码', 蓝牙: '蓝牙 BLE', 分包: '分包', Vuex: 'Vuex', i18n: '国际化',
+};
+function stackOf(record) {
+  const out = [];
+  const base = KIND_STACK[record.kind] || techLabel(record.kind);
+  if (base) out.push(record.kind === 'uniapp' && record.vueVersion ? `${base} · Vue ${record.vueVersion}` : base);
+  for (const s of record.signals || []) out.push(SIGNAL_LABEL[s] || s);
+  return out;
+}
 
 /* 首页「技术」块是个人内容（content/site.js 的 techStack，按前端招聘 JD 的常见技术栈写），
    不做扫描核对 —— 简历上的技术栈是自我描述，不是仓库统计。
@@ -42,21 +64,12 @@ function assertTechStack(stack, push) {
   }
 }
 
-/* 鲨鱼运动内核的源码要「测的一份 = 跑的一份」：整份读进来，只剥掉末尾那一行 CommonJS 导出，
-   其余原样内联。两处形状不对就直接抛 —— 静默少一段代码比构建失败可怕得多。 */
-const SHARK_FILE = path.join(__dirname, 'shark-motion.js');
-function sharkMotionSource() {
-  const text = fs.readFileSync(SHARK_FILE, 'utf8');
-  if (/require\s*\(/.test(text)) throw new Error('shark-motion.js 引入了依赖，无法内联进浏览器');
-  const at = text.lastIndexOf('module.exports');
-  if (at < 0 || text.indexOf('module.exports') !== at) {
-    throw new Error('shark-motion.js 必须只在文件末尾有一处 module.exports');
-  }
-  return text.slice(0, at).trim();
-}
-
-function buildContext(rootDir = ROOT) {
-  const records = scanProjects(rootDir);
+function buildContext(rootDir = ROOT, opts = {}) {
+  /* 额外项目只在扫生产扫描根时生效：测试注入 tmp 目录时不该把本机配置里的外部仓库也卷进来。 */
+  const extraProjects = opts.extraProjects !== undefined
+    ? opts.extraProjects
+    : (path.resolve(rootDir) === ROOT ? resolveExtraProjects() : []);
+  const records = scanProjects(rootDir, { extraProjects });
   const excludeDirs = FEATURED.map((f) => f.dir);
   const { stats } = curate(records, { excludeDirs });
   const byDir = new Map(records.map((r) => [r.dir, r]));
@@ -66,14 +79,14 @@ function buildContext(rootDir = ROOT) {
     if (!r) throw new Error(`精选项目未在仓库中扫到：${f.dir}`);
     return {
       monogram: f.monogram, name: f.name, oneLine: f.oneLine, slug: f.slug,
-      meta: `${r.pages} 页 · ${categoryName(classify(r))}`, href: `case/${f.slug}.html`,
+      meta: `${shapeLabel(r)} · ${categoryName(classify(r))}`, href: `case/${f.slug}.html`,
     };
   });
 
   /* mergedRecords（合并后的 81 条）现在只服务 stats.projects 这一个数：
      首页 <meta description> 那句「N 个小程序与 H5 项目」必须与详情页 meta 的口径一致，
      用未合并的 90 个目录会把项目数报大（final review I-1 同源的问题）。 */
-  return { site: SITE, records, byDir, featured, featuredReal: FEATURED, stats, sharkMotion: sharkMotionSource() };
+  return { site: SITE, records, byDir, featured, featuredReal: FEATURED, stats };
 }
 
 /* 门槛聚合：util.js 的 contrast() 对畸形色值抛错（fail-closed 设计），
@@ -94,13 +107,13 @@ function assertContext(ctx) {
   const featured = ctx.featured || [];
   const stats = ctx.stats || {};
   const byDir = ctx.byDir || new Map();
-  if (featured.length !== 10) push(`精选应恰好 10 条，实际 ${featured.length}`);
+  if (featured.length !== FEATURED.length) push(`精选条目数与 FEATURED 不符：${featured.length}/${FEATURED.length}`);
   for (const f of FEATURED) {
     if (!byDir.has(f.dir)) push(`${f.dir} 未扫到`);
     if (!f.name) push(`${f.dir} 缺展示名`);
     else if (f.monogram !== f.name[0]) push(`${f.dir} monogram 与展示名首字不符`);
     /* slug 是唯一没经 esc() 就进 HTML 的字段（<body class="case-study c-<slug>"> 与 .c-<slug> 选择器），
-       所以在此钉死形状：小写字母数字用连字符连接。css/style.css 里的 10 条 accent 规则也是这个形状。 */
+       所以在此钉死形状：小写字母数字用连字符连接。css/style.css 里每个精选 slug 都有对应的 accent 规则，也是这个形状。 */
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(f.slug))) push(`${f.dir} slug 形状非法（只能小写字母数字与连字符）：${f.slug}`);
     if (!f.accent) { push(`${f.dir} 缺 accent`); continue; }
     contrastAtLeast(f.accent.light, '#ffffff', '浅色 accent', f.dir);
@@ -140,12 +153,14 @@ function factsFor(record, feat = {}) {
   const parenthetical = extra.length ? `（${extra.map(([label, value]) => `${label} ${value}`).join('，')}）` : '';
   return {
     pages: record.pages,
+    shape: shapeLabel(record),
     subPackages: record.subPackages,
     category: classify(record),
     lastCommit: record.lastCommit || '—',
     signals: record.signals.length ? record.signals : [techLabel(record.kind)],
+    stack: stackOf(record),
     pageTitles: titles.length ? titles : record.pageTitles,
-    summary: `${name}${parenthetical}：${record.pages} 个页面`
+    summary: `${name}${parenthetical}：${record.pages > 0 ? `${record.pages} 个页面` : (record.kind === 'static-site' ? '单页 H5 应用' : techLabel(record.kind))}`
       + `${record.subPackages ? `、${record.subPackages} 个分包` : ''}`
       + `${record.commits ? `、仓库内 ${record.commits} 次提交，最近 ${record.lastCommit}` : ''}。`,
   };
@@ -171,9 +186,9 @@ if (require.main === module) {
   assertContext(ctx);
   reportPlaceholders(ctx.site);
   fs.writeFileSync(path.join(OUT, 'index.html'), homePage(ctx), 'utf8');
-  console.log(`index.html 已生成：精选 ${ctx.featured.length} · 技术栈 ${(ctx.site.techStack || []).reduce((s, g) => s + (g.items || []).length, 0)} 条分 ${(ctx.site.techStack || []).length} 组 · 全站 ${ctx.stats.projects} 个项目 ${ctx.stats.pages} 页 · 巡游鲨鱼脚本 ${ctx.sharkMotion.length} 字节`);
+  console.log(`index.html 已生成：精选 ${ctx.featured.length} · 技术栈 ${(ctx.site.techStack || []).reduce((s, g) => s + (g.items || []).length, 0)} 条分 ${(ctx.site.techStack || []).length} 组 · 全站 ${ctx.stats.projects} 个项目 ${ctx.stats.pages} 页`);
   const cases = writeCases(ctx);
   console.log(`详情页已生成：${cases.length} 个 → ${path.join(OUT, 'case')}`);
 }
 
-module.exports = { buildContext, assertContext, writeCases, factsFor, techLabel, KIND_LABEL, sharkMotionSource };
+module.exports = { buildContext, assertContext, writeCases, factsFor, techLabel, KIND_LABEL };

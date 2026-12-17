@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
-const { resolveScanRoot } = require('./scan-root.js');
+const { resolveScanRoot, resolveExtraProjects } = require('./scan-root.js');
 
 /* 扫描根由 scan-root.js 统一解析（env > scan-root.local.json > ../..）。
    本脚本只读该目录，任何写操作只落在 portfolio/ 内。 */
@@ -81,7 +81,7 @@ function detectKind(flags) {
 const SIGNALS = {
   支付: ['requestPayment'],
   地图: ['<map', 'requestLocation', 'chooseLocation'],
-  canvas: ['<canvas', 'createCanvasContext'],
+  canvas: ['<canvas', 'createCanvasContext', 'getContext('],
   录音: ['getRecorderManager', 'RecorderManager'],
   直播: ['live-player', 'live-pusher'],
   视频: ['<video'],
@@ -209,6 +209,28 @@ function gitLogByDir(rootDir) {
   return map;
 }
 
+/* 额外项目（扫描根之外的独立仓库）的 git 元信息：项目目录本身就是仓库根，
+   整仓一次 git log，commit 块数即该项目的提交数，首块日期即 lastCommit。 */
+function gitMetaForExternal(dir) {
+  let out;
+  try {
+    out = cp.execFileSync(
+      'git',
+      ['-c', 'core.quotePath=false', 'log', '--date=short', '--format=COMMIT%x09%ad', '--name-only', '--no-renames'],
+      { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    );
+  } catch (e) { return null; }
+  let lastCommit = '';
+  let commits = 0;
+  for (const line of out.split('\n')) {
+    if (line.startsWith('COMMIT\t')) {
+      if (!commits) lastCommit = line.slice('COMMIT\t'.length);
+      commits += 1;
+    }
+  }
+  return { lastCommit, commits };
+}
+
 function scanProjects(rootDir, opts = {}) {
   const useGit = opts.git !== false;
   const errors = opts.errors || [];
@@ -242,6 +264,29 @@ function scanProjects(rootDir, opts = {}) {
     if (useGit) { const m = gitByDir.get(dir); if (m) Object.assign(row, m); }
     rows.push(row);
   }
+  /* 扫描根之外的额外项目（scan-root.local.json 的 projects）：按单项目扫描，
+     dir 取项目目录名，git 元信息在它自己的仓库里取。重名会让 byDir 与依据路径产生歧义，直接抛。 */
+  const seen = new Set(rows.map((r) => r.dir));
+  for (const extra of opts.extraProjects || []) {
+    if (seen.has(extra.name)) throw new Error(`额外项目与扫描根下的项目重名：${extra.name}（${extra.path}）`);
+    const target = projectDirOf(extra.path);
+    const kind = detectKind(flagsOf(target));
+    if (kind === 'unknown') throw new Error(`额外项目无法识别（缺 manifest.json / pages.json / app.json 等）：${extra.path}`);
+    const manifest = readJson(target, 'manifest.json', errors);
+    const { pages, subPackages, pageTitles } = countAndTitles(configOf(target, errors));
+    const row = {
+      dir: extra.name,
+      displayName: (manifest && manifest.name) || extra.name,
+      kind,
+      pages, subPackages, pageTitles,
+      signals: collectSignals(extra.path),
+      vueVersion: (manifest && manifest.vueVersion) || '',
+      lastCommit: '', commits: 0,
+    };
+    if (useGit) { const m = gitMetaForExternal(extra.path); if (m) Object.assign(row, m); }
+    rows.push(row);
+    seen.add(extra.name);
+  }
   opts.errors = errors;
   // 码位序排序，不用 localeCompare —— 后者依宿主 locale，跨机器会让同页数行换序，导致生成物出现无意义 diff
   return rows.sort((a, b) => b.pages - a.pages || (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0));
@@ -253,7 +298,7 @@ module.exports = { parseJsonWithComments, detectKind, gitLogByDir, scanProjects,
 
 if (require.main === module) {
   const opts = { errors: [] };
-  const rows = scanProjects(ROOT_DIR, opts);
+  const rows = scanProjects(ROOT_DIR, { ...opts, extraProjects: resolveExtraProjects() });
   if (opts.errors.some((e) => e.startsWith('无法读取扫描根'))) {
     /* 扫描根本身不可读时绝不落盘：否则会把已有的 data/projects.json 覆盖成空数组。
        ROOT_DIR 改走 resolveScanRoot() 之后，「根不可读」绝大多数已在 require 时被解析器拦下

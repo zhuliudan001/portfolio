@@ -4,13 +4,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="沙龙、圈子与团购内容平台">
-<title>飞鹰传媒 | 沙龙、圈子与团购内容平台</title>
+<meta name="description" content="沙龙、圈子与拼团内容平台">
+<title>飞鹰传媒 | 沙龙、圈子与拼团内容平台</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="case-study c-feiying-media">
-
 <div class="cs-head">
 <a class="back" href="../index.html">返回</a>
 <div class="cs-line"><span class="cs-key">[飞]</span><span class="cs-company">飞鹰传媒</span>
@@ -18,13 +17,12 @@
 </div>
 <hr class="dashed">
 <main>
-<h1 class="cs-title">沙龙、圈子与团购内容平台</h1>
-<section class="row"><h2>概览</h2><div><p>沙龙、圈子与团购内容平台</p><p class="muted">飞鹰传媒：111 个页面、5 个分包、仓库内 16 次提交，最近 2026-03-20。</p></div></section>
-<section class="row"><h2>要点</h2><div><ul class="plain"><li><span>下单按支付方式分流：余额方式先弹六位支付密码、未设密码时引导去设置，微信方式直接进 requestPayment</span><span class="muted"></span></li><li><span>支付密码独立成弹层组件，输满六位回传事件，并挂「找回支付密码」跳转</span><span class="muted"></span></li><li><span>分享海报走 canvas 合成：远程图先 getImageInfo 预载，正文用 measureText 逐字折行截断后导出相册</span><span class="muted"></span></li><li><span>听书页把拖动百分比折算成秒后调 audioContext.seek，实现进度跳转</span><span class="muted"></span></li><li><span>沙龙、萌宝专区、圈子动态、下单订单与个人中心各自分包，首页、圈子入口、榜单与节假日专场留在主包</span><span class="muted"></span></li></ul></div></section>
-<section class="row"><h2>技术</h2><div><ul class="plain"><li><span>支付</span><span class="muted"></span></li><li><span>地图</span><span class="muted"></span></li><li><span>canvas</span><span class="muted"></span></li><li><span>视频</span><span class="muted"></span></li><li><span>分包</span><span class="muted"></span></li></ul></div></section>
+<h1 class="cs-title">沙龙、圈子与拼团内容平台</h1>
+<section class="row"><h2>概览</h2><div><p>内容与活动类小程序，涵盖沙龙活动、圈子社区、萌宝专区、团购下单与音频听书等业务。前端负责活动报名、图文发布、拼团支付、分享海报与音频播放等页面，并完成多业务线的分包组织。</p><p class="muted">飞鹰传媒：111 个页面、5 个分包、仓库内 16 次提交，最近 2026-03-20。</p></div></section>
+<section class="row"><h2>要点</h2><div><ul class="plain points"><li><span>支付分流：余额支付先校验是否设过密码，已设弹六位密码层、未设引导去设置；微信支付直连 requestPayment</span><span class="muted"></span></li><li><span>拼团参团：五个团位回填已参团成员，未参团自动补进空位标「待支付」，已参团则隐藏支付区</span><span class="muted"></span></li><li><span>图文发布：讨论与书评共用一套表单模板，标题正文分级校验（书评正文需满 100 字），编辑保留旧图、新图上传后合并提交</span><span class="muted"></span></li><li><span>分享海报：远程头像与封面 getImageInfo 预载，canvas 4 倍缩放绘圆角卡片，标题超宽补省略号，导出后授权存入相册</span><span class="muted"></span></li><li><span>音频进度：滑块拖动按总时长折算秒数（向上取整），松手时 audioContext.seek 定位，播完自动归零</span><span class="muted"></span></li></ul></div></section>
+<section class="row"><h2>技术栈</h2><div><ul class="plain tags"><li><span>uni-app · Vue 2</span></li><li><span>微信支付</span></li><li><span>地图</span></li><li><span>Canvas 2D</span></li><li><span>视频</span></li><li><span>分包</span></li></ul></div></section>
 <section class="row"><h2>模块</h2><div><p class="stats">共 64 个页面标题，示例 16 个</p><ul class="plain"><li><span>沙龙</span><span class="muted"></span></li><li><span>我的圈子</span><span class="muted"></span></li><li><span>节假日专场</span><span class="muted"></span></li><li><span>筛选</span><span class="muted"></span></li><li><span>榜单</span><span class="muted"></span></li><li><span>活动详情</span><span class="muted"></span></li><li><span>新品快递</span><span class="muted"></span></li><li><span>公益行</span><span class="muted"></span></li><li><span>搜索结果</span><span class="muted"></span></li><li><span>我的订单</span><span class="muted"></span></li><li><span>联系客服</span><span class="muted"></span></li><li><span>发表评价</span><span class="muted"></span></li><li><span>我的讨论</span><span class="muted"></span></li><li><span>我的福利</span><span class="muted"></span></li><li><span>福利填写</span><span class="muted"></span></li><li><span>商品详情</span><span class="muted"></span></li></ul></div></section>
 <section class="row"><h2>下一节</h2><div><p><a class="ul" href="../index.html">回到首页</a></p></div></section>
 </main>
-
 </body>
 </html>

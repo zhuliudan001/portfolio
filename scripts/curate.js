@@ -26,7 +26,10 @@ function vote(text, id) {
 
 /* 三源投票：目录名权重 3（作者自己的项目命名最可靠）、显示名权重 2、页面标题权重 1。
    signals 不参与投票 —— 它含泛化噪声（i18n、泛化 canvas），早期版本给 tool 加过分，已删。 */
+/* 非小程序形态与个别三源投票看不出领域的项目（纯 H5 编辑器、英文目录名的 ERP），人工定类 */
+const CATEGORY_OVERRIDE = { pixto: 'tool', 'erp-wxxcx': 'enterprise' };
 function classify(record) {
+  if (CATEGORY_OVERRIDE[record.dir]) return CATEGORY_OVERRIDE[record.dir];
   if (record.kind !== 'uniapp' && record.kind !== 'native-wx') return 'other-forms';
   const sources = [[record.dir, 3], [record.displayName, 2], [record.pageTitles.join(' '), 1]];
   let best = 'other', bestScore = 0;
@@ -54,7 +57,7 @@ const MERGE = [
   { keep: '桎选宠物', merged: ['桎选宠物-xcx'], note: '同项目的两套代码' },
   { keep: 'gushici', merged: ['gushi', 'guoxue'], note: '古诗词/国学内容线，另含 2 个原生小程序版本' },
   { keep: '工商年报-339', merged: ['大丙企服-工商年报'], note: '同一工商年报产品的前后两版' },
-  { keep: '港澳租车原新改', merged: ['港澳租车司机端原新改'], note: '乘客端与司机端双端交付（该条目为精选，司机端不再单列归档）' },
+  { keep: '港澳租车原新改', merged: ['港澳租车司机端原新改'], note: '乘客端与司机端双端交付（司机端不再单列归档）' },
 ];
 
 function applyMerges(records) {

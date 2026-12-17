@@ -106,4 +106,30 @@ function pick(opts = {}) {
 function resolveScanRoot(opts) { return pick(opts).root; }
 function scanRootProvenance(opts) { return pick(opts); }
 
-module.exports = { resolveScanRoot, scanRootProvenance, SCAN_ROOT_ENV, LOCAL_CONFIG_FILE, DEFAULT_ROOT };
+/* 扫描根之外的「额外项目」：scan-root.local.json 的可选 projects 数组。
+   每项是一个独立 git 仓库的项目目录（仓库根 = 项目目录）；scan.js 按单项目扫描，
+   git 元信息与依据校验都在它自己的仓库里跑。目录名（basename）是产物与 依据 路径的前缀。
+   与 root 同法：相对路径按配置文件所在目录展开；写错就抛，绝不静默少一个项目。 */
+function extraProjects(opts = {}) {
+  const configFile = opts.configFile !== undefined ? opts.configFile : LOCAL_CONFIG_FILE;
+  if (!fs.existsSync(configFile)) return [];
+  let parsed;
+  try { parsed = JSON.parse(fs.readFileSync(configFile, 'utf8')); }
+  catch (e) { throw new Error(`${configFile} 解析失败：${e.message}（它必须是 {"root": "路径", "projects": ["项目路径"]}）`); }
+  const raw = parsed && parsed.projects;
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new Error(`${configFile} 的 projects 必须是数组（可选字段，每项一个项目目录）`);
+  return raw.map((value, i) => {
+    if (typeof value !== 'string' || !value.trim()) throw new Error(`${configFile} 的 projects[${i}] 必须是非空字符串`);
+    const abs = toAbs(value.trim(), path.dirname(configFile));
+    let stat;
+    try { stat = fs.statSync(abs); }
+    catch (e) { throw new Error(`${configFile} 的 projects[${i}] → ${abs} 不存在或无法读取（${e.code || e.message}）`); }
+    if (!stat.isDirectory()) throw new Error(`${configFile} 的 projects[${i}] → ${abs} 不是目录`);
+    if (!fs.existsSync(path.join(abs, '.git'))) throw new Error(`${configFile} 的 projects[${i}] → ${abs} 不是 git 仓库根（缺 .git，取不到提交日期）`);
+    return { name: path.basename(abs), path: abs };
+  });
+}
+function resolveExtraProjects(opts) { return extraProjects(opts); }
+
+module.exports = { resolveScanRoot, scanRootProvenance, resolveExtraProjects, SCAN_ROOT_ENV, LOCAL_CONFIG_FILE, DEFAULT_ROOT };

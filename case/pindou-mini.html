@@ -4,13 +4,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="canvas 生成拼豆图纸，SSE 推进度">
-<title>拼豆小程序 | canvas 生成拼豆图纸，SSE 推进度</title>
+<meta name="description" content="AI 生成拼豆图纸与博主代拼平台">
+<title>拼豆小程序 | AI 生成拼豆图纸与博主代拼平台</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="case-study c-pindou-mini">
-
 <div class="cs-head">
 <a class="back" href="../index.html">返回</a>
 <div class="cs-line"><span class="cs-key">[拼]</span><span class="cs-company">拼豆小程序</span>
@@ -18,13 +17,12 @@
 </div>
 <hr class="dashed">
 <main>
-<h1 class="cs-title">canvas 生成拼豆图纸，SSE 推进度</h1>
-<section class="row"><h2>概览</h2><div><p>canvas 生成拼豆图纸，SSE 推进度</p><p class="muted">拼豆小程序：40 个页面、仓库内 14 次提交，最近 2026-12-09。</p></div></section>
-<section class="row"><h2>要点</h2><div><ul class="plain"><li><span>小程序没有 EventSource：用 enableChunked + onChunkReceived 手拼 SSE 帧，半截 UTF-8 字节留到下一块再解，result 与 manual 两类事件先 abort 请求再回调</span><span class="muted"></span></li><li><span>进度订阅把 SSE 的 onManual、onError、onEnd 三个回调，加上环境不支持与 35 秒看门狗超时，统统接进同一个降级函数转轮询</span><span class="muted"></span></li><li><span>预览按 dpr 缩放，导出走独立 canvas，位图接近微信单边上限时自动降倍；标尺间距与色号行高随之压缩</span><span class="muted"></span></li><li><span>拼团页按 is_leader 决定「邀请好友」分享按钮，应邀者只看到加入按钮</span><span class="muted"></span></li><li><span>拼团记录按 canBuy 决定是否出现「去支付」，下单走预支付接口再调起支付</span><span class="muted"></span></li></ul></div></section>
-<section class="row"><h2>技术</h2><div><ul class="plain"><li><span>支付</span><span class="muted"></span></li><li><span>canvas</span><span class="muted"></span></li><li><span>视频</span><span class="muted"></span></li><li><span>SSE</span><span class="muted"></span></li></ul></div></section>
+<h1 class="cs-title">AI 生成拼豆图纸与博主代拼平台</h1>
+<section class="row"><h2>概览</h2><div><p>面向拼豆爱好者的 AI 图纸生成与博主代拼交易平台：用户上传照片生成拼豆图纸，也可下单由认证博主手工代拼寄出。前端负责图纸生成进度、代拼订单、钱包提现与 H5 图纸编辑器接入等模块，并完成桌面端大屏适配。</p><p class="muted">拼豆小程序：40 个页面、仓库内 14 次提交，最近 2026-12-09。</p></div></section>
+<section class="row"><h2>要点</h2><div><ul class="plain points"><li><span>手写 SSE：小程序没有 EventSource，用 enableChunked + onChunkReceived 拼帧，半截 UTF-8 字节留到下一块再解，不支持时降级轮询</span><span class="muted"></span></li><li><span>静默重登队列：无 token 先静默登录再发请求；401 时单例重登，期间并发失败请求挂进 loginSubscribers 重放，重试上限防死循环</span><span class="muted"></span></li><li><span>代拼订单：提出修改、答复、延期、发货与评价统一走底部弹窗；验收快照一次取回 current/history，按轮次倒序归组</span><span class="muted"></span></li><li><span>H5 图纸编辑：web-view 承载外部编辑器，uuid 拼进路径、token 走 query 交给 H5 鉴权，返回后重拉图纸</span><span class="muted"></span></li><li><span>大屏适配：桌面档左侧让出侧边栏，图纸生成页切「左预览右参数」两栏，预览区按 1440/1920 两档放宽限宽</span><span class="muted"></span></li></ul></div></section>
+<section class="row"><h2>技术栈</h2><div><ul class="plain tags"><li><span>uni-app · Vue 2</span></li><li><span>微信支付</span></li><li><span>Canvas 2D</span></li><li><span>视频</span></li><li><span>SSE</span></li></ul></div></section>
 <section class="row"><h2>模块</h2><div><ul class="plain"><li><span>拼团</span><span class="muted"></span></li><li><span>购买次数</span><span class="muted"></span></li><li><span>消费记录</span><span class="muted"></span></li><li><span>消费记录详情</span><span class="muted"></span></li><li><span>拼团记录</span><span class="muted"></span></li><li><span>教程</span><span class="muted"></span></li><li><span>调整图纸</span><span class="muted"></span></li></ul></div></section>
 <section class="row"><h2>下一节</h2><div><p><a class="ul" href="../index.html">回到首页</a></p></div></section>
 </main>
-
 </body>
 </html>

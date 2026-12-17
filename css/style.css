@@ -11,12 +11,11 @@
   --fg: #111;
   --muted: #767676;
   --rule: #e6e6e6;
-  --shark: #bdbdbd;
   --label: 88px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0e0e0e; --fg: #ececec; --muted: #8e8e8e; --rule: #262626; --shark: #454545; }
+  :root { --bg: #0e0e0e; --fg: #ececec; --muted: #8e8e8e; --rule: #262626; }
 }
 
 .case-study { --label: 150px; }
@@ -66,25 +65,6 @@ img, picture, svg { display: block; max-width: 100%; height: auto; }
   transition: text-decoration-color 150ms ease-out;
 }
 
-/* 巡游鲨鱼：一段等宽字符画，钉在视口左上角，由脚本的 transform 推着走。
-   不吃指针、选不中、不进无障碍树、永远在正文之下 —— 定位元素默认会盖在普通流之上，
-   所以正文必须显式抬一层，否则字符画会糊在字上。
-   white-space: pre 是硬要求：字符画的每一行都靠尾随空格凑等宽，开了折行它就散架。 */
-.shark {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 0;
-  pointer-events: none;
-  user-select: none;
-  white-space: pre;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 11px;
-  line-height: 1.25;
-  color: var(--shark);
-}
-.masthead, main { position: relative; z-index: 1; }
-
 /* 版式：标签列 + 内容列 */
 .masthead {
   display: grid;
@@ -119,7 +99,8 @@ img, picture, svg { display: block; max-width: 100%; height: auto; }
 }
 .index a, .index .cell {
   display: grid;
-  grid-template-columns: 2.25rem 8.5rem 1fr auto;
+  /* client 列 9.5rem：装下「华青网络科技有限公司」10 个字不折行（右侧还有空位时也不该断） */
+  grid-template-columns: 2.25rem 9.5rem 1fr auto;
   gap: 0 1rem;
   align-items: baseline;
   margin: 0 -0.5rem;
@@ -128,6 +109,8 @@ img, picture, svg { display: block; max-width: 100%; height: auto; }
 .num, .role, .group { color: var(--muted); font-variant-numeric: tabular-nums; }
 .role { text-align: right; white-space: nowrap; }
 .client { color: var(--accent); }
+/* 非链接行没有 title，客户端列是固定轨道：长名称允许溢出到空的 title 列，不折行 */
+.index .cell .client { white-space: nowrap; }
 
 .plain { list-style: none; }
 .plain li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
@@ -136,6 +119,33 @@ img, picture, svg { display: block; max-width: 100%; height: auto; }
 .group { margin: 1.6rem 0 0.4rem; }
 .group:first-child { margin-top: 0; }
 .stats { color: var(--muted); margin-bottom: 1rem; }
+
+/* 详情页：编号要点 + 技术栈标签 */
+.case-study .points { counter-reset: point; }
+.case-study .points li { counter-increment: point; position: relative; display: block; padding-left: 1.9rem; }
+.case-study .points li::before {
+  content: counter(point, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.05em;
+  color: var(--accent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.case-study .points li + li { margin-top: 0.75rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.tags li {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--rule);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.tags li + li { margin-top: 0; }
 
 @media (hover: hover) and (pointer: fine) {
   .index a:hover { background: var(--accent); color: var(--bg); }
@@ -171,30 +181,38 @@ hr.dashed {
 /* 每个精选项目的 accent */
 .c-feiying-media { --accent: #b45309; }
 .c-xiyou-space { --accent: #0f766e; }
-.c-shengxian-mall { --accent: #15803d; }
+.c-fuhui-mini { --accent: #b91c1c; }
 .c-lingmao-health { --accent: #be185d; }
 .c-zhendongli { --accent: #166534; }
 .c-ershoufang-wangqian { --accent: #1d4ed8; }
 .c-yiren-yibao { --accent: #0e7490; }
-.c-gangao-rentcar { --accent: #c2410c; }
 .c-pindou-mini { --accent: #a21caf; }
 .c-shuili-map { --accent: #3f6212; }
+.c-langyu-mini { --accent: #8a5a1e; }
+.c-pixto { --accent: #6d28d9; }
+.c-qinglinglu-erp { --accent: #0369a1; }
+.c-shengxian-mall { --accent: #15803d; }
+.c-xianning-tech { --accent: #854d0e; }
+.c-gangao-rentcar { --accent: #c2410c; }
+.c-peiwan { --accent: #4338ca; }
 
 @media (prefers-color-scheme: dark) {
   .c-feiying-media { --accent: #fbbf24; }
   .c-xiyou-space { --accent: #2dd4bf; }
-  .c-shengxian-mall { --accent: #4ade80; }
+  .c-fuhui-mini { --accent: #fca5a5; }
   .c-lingmao-health { --accent: #f472b6; }
   .c-zhendongli { --accent: #86efac; }
   .c-ershoufang-wangqian { --accent: #60a5fa; }
   .c-yiren-yibao { --accent: #22d3ee; }
-  .c-gangao-rentcar { --accent: #fb923c; }
   .c-pindou-mini { --accent: #e879f9; }
   .c-shuili-map { --accent: #a3e635; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shark { display: none; }
+  .c-langyu-mini { --accent: #e3b878; }
+  .c-pixto { --accent: #c4b5fd; }
+  .c-qinglinglu-erp { --accent: #7dd3fc; }
+  .c-shengxian-mall { --accent: #4ade80; }
+  .c-xianning-tech { --accent: #fde047; }
+  .c-gangao-rentcar { --accent: #fb923c; }
+  .c-peiwan { --accent: #a5b4fc; }
 }
 
 @media (max-width: 640px) {
@@ -220,5 +238,4 @@ hr.dashed {
   .client, .cs-company { color: var(--fg); }
   .index a { color: var(--fg); }
   .back { display: none; }
-  .shark { display: none; }
 }

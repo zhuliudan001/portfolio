@@ -37,8 +37,8 @@ test('assertContext 把全部失败聚合成一次抛出，而不是停在第一
   assert.doesNotThrow(() => assertContext(ctxOnce()), '真实 ctx 都过不了门槛，聚合对照就没有意义');
 
   const bad = {
-    featured: [],                                     // → 精选应恰好 10 条
-    byDir: new Map(),                                  // → FEATURED 十条各报一条「未扫到」
+    featured: [],                                     // → 精选条目数与 FEATURED 不符
+    byDir: new Map(),                                  // → FEATURED 各条各报一条「未扫到」
     stats: {},                                         // → 页面描述的项目总数缺参照
     site: Object.assign({}, ctxOnce().site, {          // → 技术栈四条形状问题
       techStack: [
@@ -53,7 +53,7 @@ test('assertContext 把全部失败聚合成一次抛出，而不是停在第一
   const listed = err.message.split('\n').slice(1).map((s) => s.trim()).filter(Boolean);
   assert.ok(listed.length >= 15, `聚合清单只有 ${listed.length} 条（期望 ≥15）—— 门槛像是被改回「首错即抛」了`);
   // 首、中、末三段都要在同一份清单里：只报第一条就测不到后面这些
-  for (const frag of ['精选应恰好 10 条', '飞鹰传媒 未扫到', '水利地图 未扫到',
+  for (const frag of ['精选条目数与 FEATURED 不符', '飞鹰传媒 未扫到', '水利地图 未扫到',
     'stats.projects 缺失', '技术栈缺分组名', '是空的', '不是非空字符串']) {
     assert.ok(err.message.includes(frag), `聚合清单里没有「${frag}」：断言在它之前就中止了`);
   }
@@ -79,8 +79,10 @@ test('assertContext 对 accent/monogram/slug 故障同样逐条累积（内存�
   assert.ok(err, '植入 4 类坏数据后 assertContext 没报错');
   const listed = err.message.split('\n').slice(1).map((s) => s.trim()).filter(Boolean);
   assert.ok(listed.length >= 4, `只聚合成 ${listed.length} 条：四处故障应当逐条列全`);
-  for (const [frag, who] of [['浅色 accent 对比度', '飞鹰传媒'], ['深色 accent 对比度', '西有空间'],
-    ['slug 形状非法', '生鲜积分商城'], ['monogram 与展示名首字不符', '灵猫健康服务']]) {
+  /* 被植入的四个名字按数组现读：排序属于策展（首页顺序即 FEATURED 顺序），改排序不该改写病言论据 */
+  const names = FEATURED.slice(0, 4).map((f) => f.name);
+  for (const [frag, who] of [['浅色 accent 对比度', names[0]], ['深色 accent 对比度', names[1]],
+    ['slug 形状非法', names[2]], ['monogram 与展示名首字不符', names[3]]]) {
     assert.ok(listed.some((l) => l.includes(who) && l.includes(frag)), `清单缺「${who} ${frag}」一条`);
   }
 });
@@ -230,7 +232,7 @@ test('盘上 11 份产物与重新生成的结果逐字节一致（幂等 + 交�
 test('交付物自身的结构断言（跑在盘上的 11 份上，不跑在 tmp 副本上）', () => {
   const ctx = ctxOnce();
   const home = readShip('index.html');
-  for (const label of ['关于', '近期', '精选项目', '经历', '技术', '联系']) {
+  for (const label of ['关于', '近期', '精选项目', '技术', '联系']) {
     assert.ok(home.includes(`<h2>${label}</h2>`), `盘上首页缺区块「${label}」（评审实验 A7：把「联系」改名当时全绿）`);
   }
   assert.ok(!home.includes('<h2>全部项目</h2>'), '盘上首页仍渲染归档模块（已按用户要求移除）');

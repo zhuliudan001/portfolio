@@ -8,7 +8,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { resolveScanRoot, scanRootProvenance, SCAN_ROOT_ENV, LOCAL_CONFIG_FILE, DEFAULT_ROOT } =
+const { resolveScanRoot, scanRootProvenance, resolveExtraProjects, SCAN_ROOT_ENV, LOCAL_CONFIG_FILE, DEFAULT_ROOT } =
   require('../scripts/scan-root.js');
 
 /* 守卫谓词：一行若同时提到 __dirname 且含至少两个上级 .. 段，就是在自行算「往上两层」的扫描根。
@@ -114,6 +114,36 @@ test('配置文件写成非法 JSON 或缺 root 时，报出文件本身而不�
   // 纠正方式②（{"root": "..."}）都能匹配，等于是条不区分的断言。
   assert.throws(() => resolveScanRoot({ env: NO_ENV, configFile: broken, defaultRoot: repo }),
     /缺非空的 root 字段/);
+});
+
+/* 扫描根之外的额外项目：scan-root.local.json 的可选 projects 数组。
+   每项必须是独立 git 仓库的项目目录；相对路径按配置文件目录展开；写错要抛而不是少一个项目。 */
+test('额外项目清单：projects 可选、相对路径展开，缺目录 / 非数组 / 非仓库根都抛', () => {
+  const home = sandbox();
+  const repo = fakeRepo('extra-root');
+  const proj = path.join(sandbox(), '外部项目');
+  fs.mkdirSync(path.join(proj, '.git'), { recursive: true });
+  fs.writeFileSync(path.join(proj, 'manifest.json'), '{}');
+  const cfg = path.join(home, 'scan-root.local.json');
+
+  fs.writeFileSync(cfg, JSON.stringify({ root: repo, projects: [path.relative(home, proj)] }));
+  assert.deepStrictEqual(resolveExtraProjects({ configFile: cfg }),
+    [{ name: '外部项目', path: fs.realpathSync(proj) }]);
+
+  fs.writeFileSync(cfg, JSON.stringify({ root: repo }));
+  assert.deepStrictEqual(resolveExtraProjects({ configFile: cfg }), [], '没有 projects 字段时应为空清单');
+  assert.deepStrictEqual(resolveExtraProjects({ configFile: absentFile('no-config') }), [], '缺配置文件时应为空清单');
+
+  fs.writeFileSync(cfg, JSON.stringify({ root: repo, projects: [path.join(home, 'never-created')] }));
+  assert.throws(() => resolveExtraProjects({ configFile: cfg }), /projects\[0\].*不存在|无法读取/);
+
+  fs.writeFileSync(cfg, JSON.stringify({ root: repo, projects: 'not-an-array' }));
+  assert.throws(() => resolveExtraProjects({ configFile: cfg }), /projects 必须是数组/);
+
+  const plainDir = path.join(sandbox(), '普通目录');
+  fs.mkdirSync(plainDir, { recursive: true });
+  fs.writeFileSync(cfg, JSON.stringify({ root: repo, projects: [plainDir] }));
+  assert.throws(() => resolveExtraProjects({ configFile: cfg }), /不是 git 仓库根/);
 });
 
 /* 上面五条全靠 opts 注入，于是生产上真正生效的两行反倒没人管：candidates() 里

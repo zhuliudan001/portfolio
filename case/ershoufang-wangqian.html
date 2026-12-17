@@ -4,13 +4,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="网签合同流程与双端签署">
-<title>二手房网签 | 网签合同流程与双端签署</title>
+<meta name="description" content="双端网签合同与实时状态同步">
+<title>二手房网签 | 双端网签合同与实时状态同步</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="case-study c-ershoufang-wangqian">
-
 <div class="cs-head">
 <a class="back" href="../index.html">返回</a>
 <div class="cs-line"><span class="cs-key">[二]</span><span class="cs-company">二手房网签</span>
@@ -18,13 +17,12 @@
 </div>
 <hr class="dashed">
 <main>
-<h1 class="cs-title">网签合同流程与双端签署</h1>
-<section class="row"><h2>概览</h2><div><p>网签合同流程与双端签署</p><p class="muted">二手房网签：23 个页面、仓库内 22 次提交，最近 2026-03-20。</p></div></section>
-<section class="row"><h2>要点</h2><div><ul class="plain"><li><span>存量房买卖合同分经纪机构版与自行成交版，字段由 required/disabled 标记表驱动渲染</span><span class="muted"></span></li><li><span>金额自动转中文大写（四位分组带万/亿/兆），避免大小写两处不一致</span><span class="muted"></span></li><li><span>经纪协助、经纪双端与自行成交双端共用一个 WebSocket 封装：30 秒心跳帧、指数退避重连并设最大次数上限</span><span class="muted"></span></li><li><span>买卖双方镜像成对页面，覆盖个人成交、资金监管、预告登记与网签合同四类文书</span><span class="muted"></span></li><li><span>房源二维码由 canvas 2d 前端现绘，内容是 sellHouseID_ 前缀拼房源 id，供买方页 scanCode 绑定</span><span class="muted"></span></li></ul></div></section>
-<section class="row"><h2>技术</h2><div><ul class="plain"><li><span>canvas</span><span class="muted"></span></li><li><span>IM</span><span class="muted"></span></li><li><span>扫码</span><span class="muted"></span></li></ul></div></section>
+<h1 class="cs-title">双端网签合同与实时状态同步</h1>
+<section class="row"><h2>概览</h2><div><p>面向二手房交易的网签办理小程序，买卖双方分别完成网签合同、资金监管协议与预告登记的填写与签署。前端负责买卖双端页面、合同表单校验、实时状态同步与扫码绑定等模块。</p><p class="muted">二手房网签：23 个页面、仓库内 22 次提交，最近 2026-03-20。</p></div></section>
+<section class="row"><h2>要点</h2><div><ul class="plain points"><li><span>双端流程：买卖双方页面成对，个人网签与经纪公司网签两条线均覆盖网签合同、资金监管协议与预告登记</span><span class="muted"></span></li><li><span>实时同步：WebSocket 按订单订阅推送，双端签署进度即时刷新，双方齐填自动弹确认；30 秒心跳 + 指数退避重连</span><span class="muted"></span></li><li><span>表单驱动：字段元数据表统一驱动渲染与校验，required/disabled/checkbox/select 控制形态，错误字段自动滚动定位</span><span class="muted"></span></li><li><span>金额大写：四位分组进位万/亿/兆转中文大写，含零值折叠与角分处理，小写输入联动生成大写</span><span class="muted"></span></li><li><span>扫码绑定：卖方页 canvas 2d 现绘 sellHouseID_ 拼订单号二维码，买方扫码按订单号绑定</span><span class="muted"></span></li></ul></div></section>
+<section class="row"><h2>技术栈</h2><div><ul class="plain tags"><li><span>uni-app · Vue 2</span></li><li><span>Canvas 2D</span></li><li><span>WebSocket</span></li><li><span>扫码</span></li></ul></div></section>
 <section class="row"><h2>模块</h2><div><ul class="plain"><li><span>线上网签</span><span class="muted"></span></li><li><span>个人卖方</span><span class="muted"></span></li><li><span>个人买方</span><span class="muted"></span></li><li><span>资金监管协议</span><span class="muted"></span></li><li><span>预告登记及预告转本登记</span><span class="muted"></span></li><li><span>网签记录</span><span class="muted"></span></li><li><span>网签流程</span><span class="muted"></span></li><li><span>我的订单</span><span class="muted"></span></li><li><span>查询房产</span><span class="muted"></span></li><li><span>扫一扫</span><span class="muted"></span></li><li><span>网签合同</span><span class="muted"></span></li><li><span>预览</span><span class="muted"></span></li><li><span>废弃</span><span class="muted"></span></li></ul></div></section>
 <section class="row"><h2>下一节</h2><div><p><a class="ul" href="../index.html">回到首页</a></p></div></section>
 </main>
-
 </body>
 </html>

@@ -1,6 +1,5 @@
 /* 纯函数模板层：只从入参取值，不读全局、不 require 内容文件、不碰文件系统。
-   产物零外部依赖；首页允许一段内联脚本驱动 ASCII 字符画鲨鱼（见 docs/superpowers/specs/2026-10-14-swimming-shark-design.md），
-   详情页仍然零 JavaScript —— 无 <script>/无 fetch/无外链字体，全部产物可直接从 file:// 打开。 */
+   产物零外部依赖且零 JavaScript —— 无 <script>/无 fetch/无外链字体，全部产物可直接从 file:// 打开。 */
 const { esc } = require('./util.js');
 const { categoryName } = require('./curate.js');
 
@@ -13,7 +12,7 @@ const MODULE_LIMIT = 16;
    注意用前缀判断而不是 === 'case-study'：详情页的 bodyClass 是 `case-study c-<slug>`，
    精确等值会让它链到 case/css/style.css 而丢样式（Task 6 裁定把 slug 类挂上 body 后新增的形态）。
    同一个 prefix 也喂给 favicon —— 两处相对路径只有一套口径，不会出现一个退一级一个不退。 */
-function layout({ title, description, bodyClass = '', inner, shark = '' }) {
+function layout({ title, description, bodyClass = '', inner }) {
   const prefix = bodyClass.split(' ')[0] === 'case-study' ? '../' : '';
   return `${GENERATED}
 ${DOCTYPE}
@@ -27,9 +26,7 @@ ${DOCTYPE}
 <link rel="stylesheet" href="${prefix}css/style.css">
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ''}>
-${shark ? sharkLayer() : ''}
 ${inner}
-${shark ? sharkScript(shark) : ''}
 </body>
 </html>
 `;
@@ -40,71 +37,6 @@ ${avatar ? `<img class="avatar" src="${esc(avatar)}" alt="${esc(name)}" width="4
 <h1>${esc(name)}</h1>
 <p class="muted">${esc(tagline)}</p>
 </header>`;
-
-/* 首页巡游鲨鱼：字符画放 body 最前，脚本放最后。
-   motion 是 scripts/shark-motion.js 剥掉 CommonJS 导出后的原样源码 ——
-   测的那份与跑的那份是同一段文字，这里只写 DOM 胶水。 */
-const sharkLayer = () => '<pre class="shark" aria-hidden="true"></pre>';
-
-function sharkScript(motion) {
-  /* 'use strict'; 必须是 IIFE 的第一行 —— 放在插值进来的运动源码之后就不在指令序列里，
-     整段会以 sloppy 模式运行（2026-10-14 Task 4 评审裁定，重排后 400 帧轨迹逐位不变）。 */
-  return `<script>
-(function () {
-'use strict';
-${motion}
-var el = document.querySelector('pre.shark');
-if (!el) return;
-if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-/* 种子按天稳定：同一天内刷新，鲨鱼的起点与朝向一致（否则每刷一次就换一个地方，
-   截图核对与观感调试全被打断），隔天换一条路线。
-   不用 sessionStorage 存坐标（那能做到「刷新后接着游」）—— 本站产物必须在 file:// 下可用，
-   而 file:// 是不透明源，那边存储会直接抛 SecurityError，为一个装饰动效不值。 */
-var rand = mulberry32(Math.floor(Date.now() / 864e5) >>> 0);
-var pointer = null, state = null, raf = 0, last = 0, shown = '', artW = 0, artH = 0;
-/* 字符画盒子只在 resize 时量一次：每帧读 offsetWidth 会逼浏览器在动画里反复重排，
-   而两帧等宽等高（shark-motion.js 的帧完整性锁钉住），量一次就够。 */
-function view() {
-  return { w: Math.max(1, window.innerWidth), h: Math.max(1, window.innerHeight), artW: artW, artH: artH };
-}
-function size() {
-  /* 空 <pre> 的盒子是 0×0，拿它算 bounds 会把活动范围算成整个视口，鲨鱼第一步就游出屏幕。
-     所以先塞一帧再量。 */
-  if (!shown) { shown = FRAMES[0].join('\\n'); el.textContent = shown; }
-  artW = el.offsetWidth;
-  artH = el.offsetHeight;
-  var v = view();
-  state = state ? clampInto(state, v) : initialState(v, rand);
-}
-function frame(now) {
-  var v = view();
-  var dt = last ? (now - last) / 1000 : 1 / 60;
-  last = now;
-  state = step(state, v, dt, pointer);
-  var art = frameFor(state);
-  if (art !== shown) { el.textContent = art; shown = art; }
-  /* 字符画不能旋转，朝向只有左右两档：朝左时整体水平镜像。
-     镜像的是字形本身，所以 / 与 \\ 互换是免费的，不需要另备一套朝左的画。 */
-  el.style.transform = 'translate(' + state.x.toFixed(1) + 'px,' + renderY(state).toFixed(1) + 'px)'
-    + (state.dir < 0 ? ' scaleX(-1)' : '');
-  raf = window.requestAnimationFrame(frame);
-}
-function start() { if (!raf) { last = 0; raf = window.requestAnimationFrame(frame); } }
-function stop() { if (raf) { window.cancelAnimationFrame(raf); raf = 0; } }
-window.addEventListener('resize', size);
-window.addEventListener('pointermove', function (e) { pointer = { x: e.clientX, y: e.clientY }; });
-window.addEventListener('pointerdown', function (e) {
-  pointer = { x: e.clientX, y: e.clientY };
-  state = pulse(state);
-});
-window.addEventListener('pointerout', function () { pointer = null; });
-window.addEventListener('blur', function () { pointer = null; });
-document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
-size();
-start();
-})();
-</script>`;
-}
 
 const row = (label, inner) => `<section class="row"><h2>${esc(label)}</h2><div>${inner}</div></section>`;
 
@@ -131,14 +63,6 @@ function homePage(ctx) {
     rows.push(row('精选项目', `<ol class="index">${featured.map(indexItem).join('')}</ol>`));
   }
 
-  /* note（职位/专业）可以不公开：只凭 name 入选，缺省时 oneLine 传空串，模板仍按四栏出格。 */
-  const exp = (site.experience || []).filter((e) => e.name);
-  if (exp.length) {
-    rows.push(row('经历', `<ol class="index">${exp.map((e) => indexItem({
-      monogram: e.monogram, name: e.name, oneLine: e.note || '', meta: e.meta, href: '', slug: '',
-    })).join('')}</ol>`));
-  }
-
   const groups = (site.techStack || []).filter((g) => (g.items || []).length);
   if (groups.length) {
     rows.push(row('技术', groups.map((g) => groupLabel(g.name)
@@ -160,7 +84,6 @@ function homePage(ctx) {
     title: `${site.name} | ${site.tagline}`,
     description: `${site.name} — ${site.tagline}，${stats.projects} 个小程序与 H5 项目`,
     inner: `${masthead(site.name, site.tagline, site.avatar)}\n<main>\n${rows.join('\n')}\n</main>`,
-    shark: ctx.sharkMotion || '',
   });
 }
 
@@ -168,12 +91,14 @@ function casePage(ctx) {
   const { feat, facts } = ctx;
   /* 分包为 0 时省略这一段：与概览句（build.js factsFor.summary 的 `record.subPackages ? … : ''`）同一口径。
      同一页上两套说法会让读者困惑，而 `16 页 · 0 分包` 里的 0 会被读成缺陷 —— 「没有分包」没有信息量。 */
-  const meta = [`${facts.pages} 页`, facts.subPackages ? `${facts.subPackages} 分包` : '', categoryName(facts.category)]
+  const shape = facts.shape || (facts.pages ? `${facts.pages} 页` : '');
+  const meta = [shape, facts.subPackages ? `${facts.subPackages} 分包` : '', categoryName(facts.category)]
     .filter(Boolean).join(' · ');
   /* 截断必须显式说明：读者需要知道这 16 条是样本而不是全部模块。一句「共 N 个页面标题，示例 16 个」即可；
      没被截断（含恰好 16 条）时不多写这句。用 .stats 而非裸 .muted —— 它自带 1rem 下间距。 */
   const titles = facts.pageTitles;
   const shownTitles = titles.slice(0, MODULE_LIMIT);
+  const stack = facts.stack || facts.signals || [];
   const cutNote = titles.length > shownTitles.length
     ? `<p class="stats">共 ${titles.length} 个页面标题，示例 ${shownTitles.length} 个</p>` : '';
   const inner = `<div class="cs-head">
@@ -184,9 +109,9 @@ function casePage(ctx) {
 <hr class="dashed">
 <main>
 <h1 class="cs-title">${esc(feat.oneLine)}</h1>
-${row('概览', `<p>${esc(feat.oneLine)}</p><p class="muted">${esc(facts.summary)}</p>`)}
-${feat.points.length ? row('要点', `<ul class="plain">${feat.points.map((p) => plainItem(p.text, '')).join('')}</ul>`) : ''}
-${facts.signals.length ? row('技术', `<ul class="plain">${facts.signals.map((s) => plainItem(s, '')).join('')}</ul>`) : ''}
+${row('概览', `<p>${esc(feat.overview || feat.oneLine)}</p><p class="muted">${esc(facts.summary)}</p>`)}
+${feat.points.length ? row('要点', `<ul class="plain points">${feat.points.map((p) => plainItem(p.text, '')).join('')}</ul>`) : ''}
+${stack.length ? row('技术栈', `<ul class="plain tags">${stack.map((s) => `<li><span>${esc(s)}</span></li>`).join('')}</ul>`) : ''}
 ${titles.length ? row('模块', cutNote + `<ul class="plain">${shownTitles.map((t) => plainItem(t, '')).join('')}</ul>`) : ''}
 ${row('下一节', `<p><a class="ul" href="../index.html">回到首页</a></p>`)}
 </main>`;
@@ -194,4 +119,4 @@ ${row('下一节', `<p><a class="ul" href="../index.html">回到首页</a></p>`)
 }
 
 /* layout 仅本模块内部使用（homePage/casePage 调用），全仓 grep 无外部/测试引用，故不再导出。 */
-module.exports = { row, indexItem, plainItem, homePage, casePage, sharkLayer, sharkScript };
+module.exports = { row, indexItem, plainItem, homePage, casePage };

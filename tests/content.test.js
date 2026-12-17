@@ -6,13 +6,27 @@ const { FEATURED } = require('../content/featured.js');
 const { SITE } = require('../content/site.js');
 const { contrast } = require('../scripts/util.js');
 
-const { resolveScanRoot } = require('../scripts/scan-root.js');
+const { resolveScanRoot, resolveExtraProjects } = require('../scripts/scan-root.js');
 const ROOT = resolveScanRoot();
+/* 扫描根之外的额外项目（scan-root.local.json 的 projects）：它们的产物目录名与依据前缀是
+   项目目录名，证据落在其父目录下；git 检查（组件接线 / utils 引用）在项目自己的仓库里跑。 */
+const EXTRA_PROJECTS = resolveExtraProjects();
+const extraByName = new Map(EXTRA_PROJECTS.map((e) => [e.name, e.path]));
+function evidenceAbs(rel) {
+  const head = rel.split(/[\\/]/)[0];
+  return extraByName.has(head) ? path.join(path.dirname(extraByName.get(head)), rel) : path.join(ROOT, rel);
+}
+function gitContextOf(rel) {
+  const head = rel.split(/[\\/]/)[0];
+  const extra = extraByName.get(head);
+  return extra ? { cwd: extra, pathspec: '.' } : { cwd: ROOT, pathspec: head };
+}
 
-test('精选恰好 10 条，slug 唯一且 dir 命中扫描结果', () => {
-  assert.strictEqual(FEATURED.length, 10);
-  assert.strictEqual(new Set(FEATURED.map((f) => f.slug)).size, 10);
-  const dirs = new Set(scanProjects(ROOT, { git: false }).map((r) => r.dir));
+test('精选不少于 10 条，slug 唯一且 dir 命中扫描结果', () => {
+  /* 数量不再是恰好 10：值得展示的项目都可以加入精选。守卫退化到「不缩水 + 无重复 + 全部命中扫描结果」。 */
+  assert.ok(FEATURED.length >= 10, `精选不应少于 10 条，实际 ${FEATURED.length}`);
+  assert.strictEqual(new Set(FEATURED.map((f) => f.slug)).size, FEATURED.length);
+  const dirs = new Set(scanProjects(ROOT, { git: false, extraProjects: EXTRA_PROJECTS }).map((r) => r.dir));
   for (const f of FEATURED) assert.ok(dirs.has(f.dir), `${f.dir} 在仓库中不存在`);
 });
 
@@ -20,6 +34,7 @@ test('每条都有 monogram（取展示名首字）、一句话、3–5 个带�
   for (const f of FEATURED) {
     assert.strictEqual(f.monogram, f.name[0], f.dir);
     assert.ok(f.oneLine.length >= 8 && f.oneLine.length <= 24, `${f.dir} 一句话长度越界`);
+    assert.ok(typeof f.overview === 'string' && f.overview.trim().length >= 20, `${f.dir} 缺项目概述（overview）`);
     assert.ok(f.points.length >= 3 && f.points.length <= 5, `${f.dir} 要点数越界`);
     for (const p of f.points) {
       assert.ok(p.text.length > 6 && p.依据.length > 3, `${f.dir} 存在无代码依据的要点：${p.text}`);
@@ -37,7 +52,7 @@ test('accent 双向对比度达标', () => {
 });
 
 test('个人信息只留公开字段，且不再残留占位假数据', () => {
-  /* 用户只授权公开姓名、邮箱、GitHub 与两段经历；电话/微信按「其他不公开」删掉。
+  /* 用户只授权公开姓名、邮箱与 GitHub；电话/微信按「其他不公开」删掉；经历区块已按用户要求从站点移除。
      占位清单必须为空 —— 它非空时 build.js 会打印「上线前替换」，而清单里已经没有假数据可替换。 */
   for (const k of ['name', 'email', 'github']) {
     assert.ok(typeof SITE.contact[k] === 'string' && SITE.contact[k].length, `缺字段 ${k}`);
@@ -59,7 +74,7 @@ const fs = require('node:fs');
 test('每条要点依据指向的仓库路径真实存在', () => {
   for (const f of FEATURED) {
     for (const p of f.points) {
-      assert.ok(fs.existsSync(path.join(ROOT, p.依据)), `${f.dir} 的依据不存在：${p.依据}`);
+      assert.ok(fs.existsSync(evidenceAbs(p.依据)), `${f.dir} 的依据不存在：${p.依据}`);
     }
   }
 });
@@ -76,7 +91,7 @@ test('依据不得落在 vendored 目录', () => {
 test('依据必须是文件而非目录', () => {
   for (const f of FEATURED) {
     for (const p of f.points) {
-      const abs = path.join(ROOT, p.依据);
+      const abs = evidenceAbs(p.依据);
       assert.ok(fs.existsSync(abs) && fs.statSync(abs).isFile(),
         `${f.dir} 的依据必须指向具体文件，目录指针挡不住内容漂移：${p.依据}`);
     }
@@ -88,6 +103,7 @@ test('文案不得手写页数或分包数 —— 计数一律由扫描派生', 
   const counted = /(?:[0-9]|[一二两三四五六七八九十百])[^，。；]{0,4}(?:页|分包)/;
   for (const f of FEATURED) {
     assert.ok(!counted.test(f.oneLine), `${f.dir} 的一句话里手写了计数：${f.oneLine}`);
+    assert.ok(!counted.test(f.overview), `${f.dir} 的项目概述里手写了计数：${f.overview}`);
     for (const p of f.points) assert.ok(!counted.test(p.text), `${f.dir} 的要点手写了计数：${p.text}`);
   }
 });
@@ -100,11 +116,14 @@ test('组件型依据必须真的被页面接线', () => {
       const m = p.依据.match(/^([^/]+)\/components\/([^/]+)\/(.+\.vue)$/);
       if (!m) continue;
       const [_, proj, tag] = m;
+      const gitCtx = gitContextOf(p.依据);
+      const excludes = gitCtx.pathspec === '.'
+        ? [':!unpackage', ':!node_modules', ':!uni_modules']
+        : [`:!${gitCtx.pathspec}/unpackage`, `:!${gitCtx.pathspec}/node_modules`, `:!${gitCtx.pathspec}/uni_modules`];
       let hit = '';
       try {
-        hit = cp.execFileSync('git', ['grep', '-l', `<${tag}`, '--', proj,
-          `:!${proj}/unpackage`, `:!${proj}/node_modules`, `:!${proj}/uni_modules`],
-          { cwd: ROOT, encoding: 'utf8' }).trim();   // 排除构建产物：.wxml/.js.map 里的标签不算第一方接线
+        hit = cp.execFileSync('git', ['grep', '-l', `<${tag}`, '--', gitCtx.pathspec, ...excludes],
+          { cwd: gitCtx.cwd, encoding: 'utf8' }).trim();   // 排除构建产物：.wxml/.js.map 里的标签不算第一方接线
       } catch (e) {
         // git grep 用退出码 1 表达「零命中」，那不是环境故障；交给下面的断言报出是哪个组件没接线
         if (e.status !== 1) throw e;
@@ -124,11 +143,14 @@ test('utils/store 里的代码型依据必须被别处引用（防第一方死�
       if (!m) continue;
       const [, proj] = m;
       const tail = p.依据.replace(new RegExp(`^${proj}/`), '').replace(/\.js$/, ''); // 形如 utils/bluetooth
+      const gitCtx = gitContextOf(p.依据);
+      const excludes = gitCtx.pathspec === '.'
+        ? [':!unpackage', ':!node_modules', ':!uni_modules']
+        : [`:!${gitCtx.pathspec}/unpackage`, `:!${gitCtx.pathspec}/node_modules`, `:!${gitCtx.pathspec}/uni_modules`];
       let out = '';
       try {
-        out = cp.execFileSync('git', ['grep', '-l', '-F', tail, '--',
-          proj, `:!${proj}/unpackage`, `:!${proj}/node_modules`, `:!${proj}/uni_modules`],
-          { cwd: ROOT, encoding: 'utf8' });   // 同样只认源码里的引用，构建产物里的路径字符串不算
+        out = cp.execFileSync('git', ['grep', '-l', '-F', tail, '--', gitCtx.pathspec, ...excludes],
+          { cwd: gitCtx.cwd, encoding: 'utf8' });   // 同样只认源码里的引用，构建产物里的路径字符串不算
       } catch (e) {
         if (e.status !== 1) throw e;   // 零命中交给断言
       }
@@ -166,17 +188,14 @@ test('SITE 散文不得出现硬编码日期（YYYY-MM-DD 一律由扫描数据�
   assertNoHandWrittenDates(SITE);
 
   /* 判别力对照（content/site.js 不动，只改内存副本）：
-     ① 往 now 里抄回原来的日期；② 往经历时间里塞日期；③ 往 about 里塞 —— 三条都必须变红，
+     ① 往 now 里抄回原来的日期；② 往 about 里塞 —— 两条都必须变红，
         且报错要指出是哪个字段，否则「禁日期」这条随时能被「换个字段写」绕过。 */
   const cases = [
     ['SITE.now', `${SITE.now}（最近提交 2026-10-12）`],
-    ['SITE.experience[0].meta', '前端开发工程师 · 2022-06-01 — 至今'],
     ['SITE.about', `${SITE.about} 最近更新于 2024-01-01。`],
   ];
   for (const [where, value] of cases) {
-    const doctored = where === 'SITE.now' ? { ...SITE, now: value }
-      : where === 'SITE.about' ? { ...SITE, about: value }
-        : { ...SITE, experience: SITE.experience.map((e, i) => (i === 0 ? { ...e, meta: value } : e)) };
+    const doctored = where === 'SITE.now' ? { ...SITE, now: value } : { ...SITE, about: value };
     // 字段路径含 `.` 与 `[0]`，直接进 RegExp 会被当量词/字符类，必须整体转义
     const whereRe = new RegExp(where.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     assert.throws(() => assertNoHandWrittenDates(doctored), whereRe,
