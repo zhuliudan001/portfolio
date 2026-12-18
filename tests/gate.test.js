@@ -13,15 +13,17 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { buildContext, assertContext, writeCases, factsFor } = require('../scripts/build.js');
-const { homePage, casePage } = require('../scripts/template.js');
+const { homePage, projectsPage, casePage } = require('../scripts/template.js');
 const { FEATURED } = require('../content/featured.js');
+const { WORKS } = require('../content/works.js');
+const ALL = [...FEATURED, ...WORKS];
 
 /* 交付物目录：默认就是仓库里的 portfolio/。KX_SHIP_DIR 只是判别力演示的钩子 —— 把 11 份产物复制到
    临时目录、按评审实验那样改坏，再指过来跑同一批断言，就能看到它们真的变红；正式跑测试从不设它。 */
 const PORTFOLIO = path.resolve(__dirname, '..');
 const SHIP = process.env.KX_SHIP_DIR ? path.resolve(process.env.KX_SHIP_DIR) : PORTFOLIO;
 const BUILD_SCRIPT = path.join(PORTFOLIO, 'scripts', 'build.js');
-const SHIPPED = ['index.html', ...FEATURED.map((f) => path.join('case', `${f.slug}.html`))];
+const SHIPPED = ['index.html', 'projects.html', ...ALL.map((f) => path.join('case', `${f.slug}.html`))];
 
 let sharedCtx; // buildContext 要扫全仓 + 约 90 次 git log（约 7 s），本文件各用例共用一份
 const ctxOnce = () => sharedCtx || (sharedCtx = buildContext());
@@ -189,9 +191,13 @@ test('盘上 11 份产物与重新生成的结果逐字节一致（幂等 + 交�
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-ship-'));
   const files = writeCases(ctx, tmp);
   fs.writeFileSync(path.join(tmp, 'index.html'), homePage(ctx), 'utf8');
-  assert.strictEqual(files.length, FEATURED.length, '生成的详情页数量与精选条目数不符');
+  fs.writeFileSync(path.join(tmp, 'projects.html'), projectsPage(ctx), 'utf8');
+  assert.strictEqual(files.length, ALL.length, '生成的详情页数量与全部作品数不符');
 
-  const generated = new Map([['index.html', fs.readFileSync(path.join(tmp, 'index.html'))]]);
+  const generated = new Map([
+    ['index.html', fs.readFileSync(path.join(tmp, 'index.html'))],
+    ['projects.html', fs.readFileSync(path.join(tmp, 'projects.html'))],
+  ]);
   for (const f of files) generated.set(path.join('case', f), fs.readFileSync(path.join(tmp, f)));
   assert.strictEqual(generated.size, SHIPPED.length, '生成清单与交付清单数量不同');
 
@@ -205,7 +211,7 @@ test('盘上 11 份产物与重新生成的结果逐字节一致（幂等 + 交�
       + `  生成：${around(gen, i)}\n  盘上：${around(ship, i)}`);
   }
   assert.deepStrictEqual(fs.readdirSync(path.join(SHIP, 'case')).filter((n) => n.endsWith('.html')).sort(),
-    FEATURED.map((f) => `${f.slug}.html`).sort(), 'case/ 目录里有孤儿文件或缺文件');
+    ALL.map((f) => `${f.slug}.html`).sort(), 'case/ 目录里有孤儿文件或缺文件');
 
   /* 判别力对照（评审实验 A4/A6）：逐字节比对必须分辨得出「h1 改成 div」和「精选行的页数被改」。
      分辨不出来说明比的是同一段生成文本（恒真），而不是盘上交付物。
@@ -248,8 +254,12 @@ test('交付物自身的结构断言（跑在盘上的 11 份上，不跑在 tmp
   }
   assert.ok(!/来自 \d+ 个项目/.test(home), '盘上首页仍有扫描计数的技术行（技术块应为人写的技术栈）');
   assert.strictEqual((home.match(/<li><a href="case\//g) || []).length, FEATURED.length, '盘上首页的精选链接数不等于精选条数');
+  assert.ok(home.includes('href="projects.html"'), '盘上首页缺作品列表页入口');
+  const projectsHtml = readShip('projects.html');
+  assert.ok(projectsHtml.includes('<h1 class="cs-title">'), '作品列表页缺 h1');
+  assert.strictEqual((projectsHtml.match(/<li><a href="case\//g) || []).length, ALL.length, '作品列表页的项目链接数不等于全部作品数');
 
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     const html = readShip(path.join('case', `${f.slug}.html`));
     assert.ok(html.includes('<h1 class="cs-title">'), `${f.slug} 盘上产物没有 h1.cs-title（§11 语义结构）`);
     assert.ok(html.includes(`<body class="case-study c-${f.slug}">`), `${f.slug} 盘上产物的 body accent 类不对`);
@@ -276,7 +286,7 @@ test('详情页 meta 行不再出现「0 分包」（G6：scripts/template.js �
     assert.ok(!/·\s*0 分包/.test(metaOf(html)),
       `分包为 0 时 meta 行仍写「0 分包」：${metaOf(html)}（概览句同事实却省略了它，两套口径应统一到省略）`);
   }
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     assert.ok(!/·\s*0 分包/.test(metaOf(readShip(path.join('case', `${f.slug}.html`)))),
       `${f.slug} 盘上产物的 meta 行含「0 分包」`);
   }

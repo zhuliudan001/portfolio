@@ -119,6 +119,7 @@ img, picture, svg { display: block; max-width: 100%; height: auto; }
 .group { margin: 1.6rem 0 0.4rem; }
 .group:first-child { margin-top: 0; }
 .stats { color: var(--muted); margin-bottom: 1rem; }
+.more { margin-top: 1rem; }
 
 /* 详情页：编号要点 + 技术栈标签 */
 .case-study .points { counter-reset: point; }
@@ -195,6 +196,16 @@ hr.dashed {
 .c-xianning-tech { --accent: #854d0e; }
 .c-gangao-rentcar { --accent: #c2410c; }
 .c-peiwan { --accent: #4338ca; }
+.c-gushici { --accent: #7e22ce; }
+.c-luntan { --accent: #9f1239; }
+.c-baowei-video { --accent: #b91c1c; }
+.c-mingcheng-jiyi { --accent: #b45309; }
+.c-renyu-shiye { --accent: #4d7c0f; }
+.c-zhixuan-pet { --accent: #4338ca; }
+.c-xinhuaren { --accent: #475569; }
+.c-huganqi-yuyue { --accent: #57534e; }
+.c-gongzitiao { --accent: #78350f; }
+.c-siliao-menshi { --accent: #065f46; }
 
 @media (prefers-color-scheme: dark) {
   .c-feiying-media { --accent: #fbbf24; }
@@ -213,6 +224,16 @@ hr.dashed {
   .c-xianning-tech { --accent: #fde047; }
   .c-gangao-rentcar { --accent: #fb923c; }
   .c-peiwan { --accent: #a5b4fc; }
+  .c-gushici { --accent: #d8b4fe; }
+  .c-luntan { --accent: #fda4af; }
+  .c-baowei-video { --accent: #fca5a5; }
+  .c-mingcheng-jiyi { --accent: #fcd34d; }
+  .c-renyu-shiye { --accent: #bef264; }
+  .c-zhixuan-pet { --accent: #a5b4fc; }
+  .c-xinhuaren { --accent: #cbd5e1; }
+  .c-huganqi-yuyue { --accent: #d6d3d1; }
+  .c-gongzitiao { --accent: #fcd34d; }
+  .c-siliao-menshi { --accent: #a7f3d0; }
 }
 
 @media (max-width: 640px) {

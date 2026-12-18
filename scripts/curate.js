@@ -26,8 +26,14 @@ function vote(text, id) {
 
 /* 三源投票：目录名权重 3（作者自己的项目命名最可靠）、显示名权重 2、页面标题权重 1。
    signals 不参与投票 —— 它含泛化噪声（i18n、泛化 canvas），早期版本给 tool 加过分，已删。 */
-/* 非小程序形态与个别三源投票看不出领域的项目（纯 H5 编辑器、英文目录名的 ERP），人工定类 */
-const CATEGORY_OVERRIDE = { pixto: 'tool', 'erp-wxxcx': 'enterprise' };
+/* 非小程序形态与个别三源投票看不出领域 / 归错类的项目，人工定类 */
+const CATEGORY_OVERRIDE = {
+  pixto: 'tool',
+  'erp-wxxcx': 'enterprise',
+  桎选宠物: 'enterprise',
+  信华仁: 'service',
+  饲料门市: 'tool',
+};
 function classify(record) {
   if (CATEGORY_OVERRIDE[record.dir]) return CATEGORY_OVERRIDE[record.dir];
   if (record.kind !== 'uniapp' && record.kind !== 'native-wx') return 'other-forms';

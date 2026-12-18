@@ -5,10 +5,14 @@ const fs = require('fs');
 const path = require('path');
 const { scanProjects } = require('./scan.js');
 const { curate, classify, categoryName } = require('./curate.js');
-const { homePage, casePage } = require('./template.js');
+const { homePage, projectsPage, casePage } = require('./template.js');
 const { SITE } = require('../content/site.js');
 const { FEATURED } = require('../content/featured.js');
+const { WORKS } = require('../content/works.js');
 const { contrast } = require('./util.js');
+
+/* 全部作品 = 首页精选 + 作品列表补充；详情页与依据校验对两者一视同仁 */
+const ALL_PROJECTS = [...FEATURED, ...WORKS];
 
 const OUT = path.resolve(__dirname, '..');
 const { resolveScanRoot, resolveExtraProjects } = require('./scan-root.js');
@@ -70,23 +74,27 @@ function buildContext(rootDir = ROOT, opts = {}) {
     ? opts.extraProjects
     : (path.resolve(rootDir) === ROOT ? resolveExtraProjects() : []);
   const records = scanProjects(rootDir, { extraProjects });
-  const excludeDirs = FEATURED.map((f) => f.dir);
+  const excludeDirs = ALL_PROJECTS.map((f) => f.dir);
   const { stats } = curate(records, { excludeDirs });
   const byDir = new Map(records.map((r) => [r.dir, r]));
 
-  const featured = FEATURED.map((f) => {
+  const rowOf = (f) => {
     const r = byDir.get(f.dir);
     if (!r) throw new Error(`精选项目未在仓库中扫到：${f.dir}`);
+    const categoryId = classify(r);
     return {
       monogram: f.monogram, name: f.name, oneLine: f.oneLine, slug: f.slug,
-      meta: `${shapeLabel(r)} · ${categoryName(classify(r))}`, href: `case/${f.slug}.html`,
+      meta: `${shapeLabel(r)} · ${categoryName(categoryId)}`, href: `case/${f.slug}.html`,
+      categoryId, pages: r.pages,
     };
-  });
+  };
+  const featured = FEATURED.map(rowOf);
+  const projects = ALL_PROJECTS.map(rowOf);
 
   /* mergedRecords（合并后的 81 条）现在只服务 stats.projects 这一个数：
      首页 <meta description> 那句「N 个小程序与 H5 项目」必须与详情页 meta 的口径一致，
      用未合并的 90 个目录会把项目数报大（final review I-1 同源的问题）。 */
-  return { site: SITE, records, byDir, featured, featuredReal: FEATURED, stats };
+  return { site: SITE, records, byDir, featured, projects, featuredReal: FEATURED, allReal: ALL_PROJECTS, stats };
 }
 
 /* 门槛聚合：util.js 的 contrast() 对畸形色值抛错（fail-closed 设计），
@@ -108,7 +116,8 @@ function assertContext(ctx) {
   const stats = ctx.stats || {};
   const byDir = ctx.byDir || new Map();
   if (featured.length !== FEATURED.length) push(`精选条目数与 FEATURED 不符：${featured.length}/${FEATURED.length}`);
-  for (const f of FEATURED) {
+  if ((ctx.projects || []).length !== ALL_PROJECTS.length) push(`作品列表条目数与全部作品不符：${(ctx.projects || []).length}/${ALL_PROJECTS.length}`);
+  for (const f of ALL_PROJECTS) {
     if (!byDir.has(f.dir)) push(`${f.dir} 未扫到`);
     if (!f.name) push(`${f.dir} 缺展示名`);
     else if (f.monogram !== f.name[0]) push(`${f.dir} monogram 与展示名首字不符`);
@@ -119,7 +128,7 @@ function assertContext(ctx) {
     contrastAtLeast(f.accent.light, '#ffffff', '浅色 accent', f.dir);
     contrastAtLeast(f.accent.dark, '#0e0e0e', '深色 accent', f.dir);
   }
-  if (new Set(FEATURED.map((f) => f.slug)).size !== FEATURED.length) push('slug 重复');
+  if (new Set(ALL_PROJECTS.map((f) => f.slug)).size !== ALL_PROJECTS.length) push('slug 重复');
   assertTechStack(ctx.site && ctx.site.techStack, push);
   /* <meta description> 直接插值 stats.projects：它一旦被 curate 改名或算丢，页面会安静地写出
      「undefined 个小程序与 H5 项目」。 */
@@ -169,8 +178,8 @@ function factsFor(record, feat = {}) {
 function writeCases(ctx, outDir = path.join(OUT, 'case')) {
   fs.mkdirSync(outDir, { recursive: true });
   const files = [];
-  for (let i = 0; i < FEATURED.length; i++) {
-    const feat = FEATURED[i];
+  for (let i = 0; i < ALL_PROJECTS.length; i++) {
+    const feat = ALL_PROJECTS[i];
     const record = ctx.byDir.get(feat.dir);
     if (!record) throw new Error(`精选项目未在仓库中扫到：${feat.dir}`);
     const html = casePage({ feat, facts: factsFor(record, feat) });
@@ -186,9 +195,10 @@ if (require.main === module) {
   assertContext(ctx);
   reportPlaceholders(ctx.site);
   fs.writeFileSync(path.join(OUT, 'index.html'), homePage(ctx), 'utf8');
-  console.log(`index.html 已生成：精选 ${ctx.featured.length} · 技术栈 ${(ctx.site.techStack || []).reduce((s, g) => s + (g.items || []).length, 0)} 条分 ${(ctx.site.techStack || []).length} 组 · 全站 ${ctx.stats.projects} 个项目 ${ctx.stats.pages} 页`);
+  fs.writeFileSync(path.join(OUT, 'projects.html'), projectsPage(ctx), 'utf8');
+  console.log(`index.html 已生成：精选 ${ctx.featured.length} · 作品列表 ${ctx.projects.length} · 技术栈 ${(ctx.site.techStack || []).reduce((s, g) => s + (g.items || []).length, 0)} 条分 ${(ctx.site.techStack || []).length} 组 · 全站 ${ctx.stats.projects} 个项目 ${ctx.stats.pages} 页`);
   const cases = writeCases(ctx);
   console.log(`详情页已生成：${cases.length} 个 → ${path.join(OUT, 'case')}`);
 }
 
-module.exports = { buildContext, assertContext, writeCases, factsFor, techLabel, KIND_LABEL };
+module.exports = { buildContext, assertContext, writeCases, factsFor, techLabel, KIND_LABEL, ALL_PROJECTS };

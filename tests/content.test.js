@@ -3,6 +3,8 @@ const assert = require('node:assert');
 const path = require('node:path');
 const { scanProjects } = require('../scripts/scan.js');
 const { FEATURED } = require('../content/featured.js');
+const { WORKS } = require('../content/works.js');
+const ALL = [...FEATURED, ...WORKS];
 const { SITE } = require('../content/site.js');
 const { contrast } = require('../scripts/util.js');
 
@@ -22,29 +24,35 @@ function gitContextOf(rel) {
   return extra ? { cwd: extra, pathspec: '.' } : { cwd: ROOT, pathspec: head };
 }
 
-test('精选不少于 10 条，slug 唯一且 dir 命中扫描结果', () => {
-  /* 数量不再是恰好 10：值得展示的项目都可以加入精选。守卫退化到「不缩水 + 无重复 + 全部命中扫描结果」。 */
+test('精选不少于 10 条，全部作品 slug 唯一且 dir 命中扫描结果', () => {
+  /* 数量不再是恰好 10：值得展示的项目都可以加入精选 / 作品列表。守卫退化到「不缩水 + 无重复 + 全部命中扫描结果」。 */
   assert.ok(FEATURED.length >= 10, `精选不应少于 10 条，实际 ${FEATURED.length}`);
-  assert.strictEqual(new Set(FEATURED.map((f) => f.slug)).size, FEATURED.length);
+  assert.strictEqual(new Set(ALL.map((f) => f.slug)).size, ALL.length);
   const dirs = new Set(scanProjects(ROOT, { git: false, extraProjects: EXTRA_PROJECTS }).map((r) => r.dir));
-  for (const f of FEATURED) assert.ok(dirs.has(f.dir), `${f.dir} 在仓库中不存在`);
+  for (const f of ALL) assert.ok(dirs.has(f.dir), `${f.dir} 在仓库中不存在`);
 });
 
-test('每条都有 monogram（取展示名首字）、一句话、3–5 个带依据的要点', () => {
-  for (const f of FEATURED) {
+test('每条都有 monogram、一句话与带依据的要点；首页精选另有概述与至少 3 条要点', () => {
+  for (const f of ALL) {
     assert.strictEqual(f.monogram, f.name[0], f.dir);
     assert.ok(f.oneLine.length >= 8 && f.oneLine.length <= 24, `${f.dir} 一句话长度越界`);
-    assert.ok(typeof f.overview === 'string' && f.overview.trim().length >= 20, `${f.dir} 缺项目概述（overview）`);
-    assert.ok(f.points.length >= 3 && f.points.length <= 5, `${f.dir} 要点数越界`);
+    assert.ok(f.points.length >= 1 && f.points.length <= 5, `${f.dir} 要点数越界`);
     for (const p of f.points) {
       assert.ok(p.text.length > 6 && p.依据.length > 3, `${f.dir} 存在无代码依据的要点：${p.text}`);
       assert.ok(/^[^/\\]+[\\/]/.test(p.依据), `${f.dir} 依据需以「项目目录/」开头：${p.依据}`);
     }
   }
+  for (const f of FEATURED) {
+    assert.ok(typeof f.overview === 'string' && f.overview.trim().length >= 20, `${f.dir} 缺项目概述（overview）`);
+    assert.ok(f.points.length >= 3, `${f.dir} 首页精选要点不足 3 条`);
+  }
+  for (const f of WORKS) {
+    if (f.overview !== undefined) assert.ok(typeof f.overview === 'string' && f.overview.trim().length >= 20, `${f.dir} 概述过短`);
+  }
 });
 
 test('accent 双向对比度达标', () => {
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     assert.ok(contrast(f.accent.light, '#ffffff') >= 4.5, `${f.dir} 浅色 accent 白字对比度不足`);
     assert.ok(contrast(f.accent.dark, '#0e0e0e') >= 4.5, `${f.dir} 深色 accent 文字对比度不足`);
     assert.ok(/^#[0-9a-f]{6}$/.test(f.accent.light) && /^#[0-9a-f]{6}$/.test(f.accent.dark), f.dir);
@@ -72,7 +80,7 @@ test('个人信息只留公开字段，且不再残留占位假数据', () => {
 const fs = require('node:fs');
 
 test('每条要点依据指向的仓库路径真实存在', () => {
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     for (const p of f.points) {
       assert.ok(fs.existsSync(evidenceAbs(p.依据)), `${f.dir} 的依据不存在：${p.依据}`);
     }
@@ -80,7 +88,7 @@ test('每条要点依据指向的仓库路径真实存在', () => {
 });
 
 test('依据不得落在 vendored 目录', () => {
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     for (const p of f.points) {
       assert.ok(!/uni_modules|node_modules|unpackage|\.mimocode/.test(p.依据),
         `${f.dir} 的依据落在 vendored 目录，那不是作者写的：${p.依据}`);
@@ -89,7 +97,7 @@ test('依据不得落在 vendored 目录', () => {
 });
 
 test('依据必须是文件而非目录', () => {
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     for (const p of f.points) {
       const abs = evidenceAbs(p.依据);
       assert.ok(fs.existsSync(abs) && fs.statSync(abs).isFile(),
@@ -101,9 +109,9 @@ test('依据必须是文件而非目录', () => {
 test('文案不得手写页数或分包数 —— 计数一律由扫描派生', () => {
   // 汉字数词同样要拦：I3 那条「分四组分包」正是中文写法，只查 \d 会放过它
   const counted = /(?:[0-9]|[一二两三四五六七八九十百])[^，。；]{0,4}(?:页|分包)/;
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     assert.ok(!counted.test(f.oneLine), `${f.dir} 的一句话里手写了计数：${f.oneLine}`);
-    assert.ok(!counted.test(f.overview), `${f.dir} 的项目概述里手写了计数：${f.overview}`);
+    if (f.overview) assert.ok(!counted.test(f.overview), `${f.dir} 的项目概述里手写了计数：${f.overview}`);
     for (const p of f.points) assert.ok(!counted.test(p.text), `${f.dir} 的要点手写了计数：${p.text}`);
   }
 });
@@ -111,7 +119,7 @@ test('文案不得手写页数或分包数 —— 计数一律由扫描派生', 
 test('组件型依据必须真的被页面接线', () => {
   // 组件存在但全站零引用 = 死代码，不能支撑「本项目做了 X」
   const cp = require('node:child_process');
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     for (const p of f.points) {
       const m = p.依据.match(/^([^/]+)\/components\/([^/]+)\/(.+\.vue)$/);
       if (!m) continue;
@@ -137,7 +145,7 @@ test('utils/store 里的代码型依据必须被别处引用（防第一方死�
   // 组件依据由「接线」测试覆盖；页面依据由 pages.json 注册覆盖。
   // 但 C1 那条原型 —— 一个没人 import 的 utils/*.js —— 两者都拦不住，只能按引用路径查。
   const cp = require('node:child_process');
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     for (const p of f.points) {
       const m = p.依据.match(/^([^/]+)\/(utils|store)\/(.+\.js)$/);
       if (!m) continue;

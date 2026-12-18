@@ -69,7 +69,6 @@ const FEATURED = [
     overview: '浴室柜品牌展示与预约定制小程序，包含品牌首页、产品列表、产品详情与预约定制等页面。前端负责页面开发、接口联调与登录鉴权，重点处理视频轮播、自绘导航栏和产品详情交互。',
     points: [
       { text: '首页轮播：视频与图片混排，pic 为视频地址时按扩展名识别，cover-view 压在原生 video 上叠标题与「即刻探索」按钮', 依据: '朗喻小程序/pages/index/index.vue' },
-      { text: '自绘导航栏：详情页关掉原生导航，按状态栏高度撑开固定白底返回栏并占位，底部操作条让出安全区', 依据: '朗喻小程序/pages/product/detail.vue' },
       { text: '跨 tab 传参：tabBar 页不能带 query，首页把品类 id 写入 storage 一次性交接，列表 onShow 取走并在筛选字典返回后选中对应项重拉', 依据: '朗喻小程序/pages/product/list.vue' },
       { text: '静默登录：uni.login 换 code 再换 token，并发调用共享同一个 pending Promise，完成后 finally 清空', 依据: '朗喻小程序/request/auth.js' },
       { text: '请求封装：token 与 Authorization 双头并带，业务码 0/100 分流，silent 模式让首屏失败不弹窗，loading 可配遮罩', 依据: '朗喻小程序/request/ajax.js' },
@@ -85,7 +84,6 @@ const FEATURED = [
       { text: '静默重登队列：无 token 先静默登录再发请求；401 时单例重登，期间并发失败请求挂进 loginSubscribers 重放，重试上限防死循环', 依据: '拼豆小程序/request/ajax.js' },
       { text: '代拼订单：提出修改、答复、延期、发货与评价统一走底部弹窗；验收快照一次取回 current/history，按轮次倒序归组', 依据: '拼豆小程序/pages/order-detail/order-detail.vue' },
       { text: 'H5 图纸编辑：web-view 承载外部编辑器，uuid 拼进路径、token 走 query 交给 H5 鉴权，返回后重拉图纸', 依据: '拼豆小程序/pages/pattern-h5/pattern-h5.vue' },
-      { text: '大屏适配：桌面档左侧让出侧边栏，图纸生成页切「左预览右参数」两栏，预览区按 1440/1920 两档放宽限宽', 依据: '拼豆小程序/pages/generate/generate.vue' },
     ],
   },
   {
@@ -94,9 +92,7 @@ const FEATURED = [
     oneLine: '沙龙、圈子与拼团内容平台',
     overview: '内容与活动类小程序，涵盖沙龙活动、圈子社区、萌宝专区、团购下单与音频听书等业务。前端负责活动报名、图文发布、拼团支付、分享海报与音频播放等页面，并完成多业务线的分包组织。',
     points: [
-      { text: '支付分流：余额支付先校验是否设过密码，已设弹六位密码层、未设引导去设置；微信支付直连 requestPayment', 依据: '飞鹰传媒/buy-orders/confirm-order/confirm-order.vue' },
       { text: '拼团参团：五个团位回填已参团成员，未参团自动补进空位标「待支付」，已参团则隐藏支付区', 依据: '飞鹰传媒/buy-orders/group-buying/share-buying.vue' },
-      { text: '图文发布：讨论与书评共用一套表单模板，标题正文分级校验（书评正文需满 100 字），编辑保留旧图、新图上传后合并提交', 依据: '飞鹰传媒/shalong/post-comments/post-comments.vue' },
       { text: '分享海报：远程头像与封面 getImageInfo 预载，canvas 4 倍缩放绘圆角卡片，标题超宽补省略号，导出后授权存入相册', 依据: '飞鹰传媒/components/share-poster/share-poster.vue' },
       { text: '音频进度：滑块拖动按总时长折算秒数（向上取整），松手时 audioContext.seek 定位，播完自动归零', 依据: '飞鹰传媒/mengbao-zone/audio-detail/audio-detail.vue' },
     ],
@@ -110,8 +106,6 @@ const FEATURED = [
       { text: '车牌键盘：省份键盘与数字字母键盘双模切换，末行附港澳学警临挂键', 依据: '西有空间/components/car-keyboard/car-keyboard.vue' },
       { text: '车牌输入：七个常规格加一个「新能源」格全部禁用系统键盘，选省后自动切字母数字键盘、删空回省份键盘', 依据: '西有空间/pages/parking-payment/parking-payment.vue' },
       { text: '场地预约：可约日期跳过周日，时段按整点生成（当天自当前 +6 小时起），已约时段置灰并拦截跨区间选择', 依据: '西有空间/service-center/venue-reserve/venue-reserve.vue' },
-      { text: '企业入驻：公司名输入 500ms 防抖调企查查联想，下拉回填 KeyNo 与全称；logo、相册上传后合并提交', 依据: '西有空间/service-center/edit-company-info/edit-company-info.vue' },
-      { text: '水电明细：按入住状态门控加载，首屏累加前七条为近七日总量，逐日分页列出并支持下拉刷新', 依据: '西有空间/service-center/smart-meter/smart-meter.vue' },
     ],
   },
   {
@@ -124,7 +118,6 @@ const FEATURED = [
       { text: '登记签字：基础信息经 storage 交接，签字图上传后由事件通道回传链接，再合并成健康档案提交', 依据: '灵猫健康服务/info-register/more-info/more-info.vue' },
       { text: '推广码海报：底图与现绘二维码在离屏画布整幅合成，按 3 倍尺寸导出，相册拒权引导去设置', 依据: '灵猫健康服务/promotion-revenue/promotion-code/promotion-code.vue' },
       { text: '预约选时段：日期条本地排期，时段按天拉取后拆起止，当日已过标「不可约」、已约标「已预约」并禁点', 依据: '灵猫健康服务/pages/book-now/book-now.vue' },
-      { text: '蓝牙调试页：适配器初始化、连接、断开与关闭全 Promise 化，errCode 10001 弹窗提示后重试初始化；独立页面，主流程无入口', 依据: '灵猫健康服务/pages/bluetooth-test/bluetoothManager.js' },
     ],
   },
   {
@@ -146,7 +139,6 @@ const FEATURED = [
     oneLine: '双端网签合同与实时状态同步',
     overview: '面向二手房交易的网签办理小程序，买卖双方分别完成网签合同、资金监管协议与预告登记的填写与签署。前端负责买卖双端页面、合同表单校验、实时状态同步与扫码绑定等模块。',
     points: [
-      { text: '双端流程：买卖双方页面成对，个人网签与经纪公司网签两条线均覆盖网签合同、资金监管协议与预告登记', 依据: '二手房网签/pages.json' },
       { text: '实时同步：WebSocket 按订单订阅推送，双端签署进度即时刷新，双方齐填自动弹确认；30 秒心跳 + 指数退避重连', 依据: '二手房网签/pages/ywtb/broker-seller.vue' },
       { text: '表单驱动：字段元数据表统一驱动渲染与校验，required/disabled/checkbox/select 控制形态，错误字段自动滚动定位', 依据: '二手房网签/pages/ywtb/broker-seller-contract.vue' },
       { text: '金额大写：四位分组进位万/亿/兆转中文大写，含零值折叠与角分处理，小写输入联动生成大写', 依据: '二手房网签/utils/amountToChinese.js' },
@@ -162,7 +154,6 @@ const FEATURED = [
       { text: '签名合成：手写笔迹按 0.14 比例旋转 180° 贴到远程文书底图，整幅 canvas 重绘导出', 依据: '一人一保/pages/sign/sign.vue' },
       { text: '签名交接：storage 一次性传递，onShow 读取即上传并清除，七牛 fileURL 写入 eleSignature', 依据: '一人一保/pages/create-task/create-task.vue' },
       { text: '双线导航：自定义 tabbar 按 tabbarType 整套换成敲门行动页面组，redirectTo 跳转并携带业务线参数', 依据: '一人一保/components/custom-tabbar/custom-tabbar.vue' },
-      { text: '手机号绑定：59 秒倒计时防重发，验证码与 uni.login 的 code 一并提交绑定微信', 依据: '一人一保/components/verify-phone/verify-phone.vue' },
       { text: '核验提交：并行拉取四组字典，提交状态按字典顺序取下一档；未参保与已参保分支联动必填，特定会员类型直接拦截', 依据: '一人一保/pages/task-details/task-details.vue' },
     ],
   },
@@ -176,7 +167,6 @@ const FEATURED = [
       { text: '直播取流：业务绑定取 httpsflv 喂 live-player，URL 每 4 分钟静默刷新，取流失败给「重新加载」遮罩，多摄像头横滑切换', 依据: '水利地图/pages/camera/preview.vue' },
       { text: '图层联动：一次聚合接口取全量图层，标签带数量、图例按状态计数筛选，marker 序号回查筛选列表弹点位卡', 依据: '水利地图/pages/index/index.vue' },
       { text: '点位详情：按 layerKey 路由详情接口并以 storage 缓存兜底，字段有无逐块渲染，富文本走 mp-html，安置人数仅安置点显示', 依据: '水利地图/pages/point-info/point-info.vue' },
-      { text: '跨页交接：卫星电话清单经 storage 一次性读取即清除，点击 wx_phone 直接拨号', 依据: '水利地图/pages/satellite-phone/satellite-phone.vue' },
     ],
   },
   {
@@ -202,7 +192,6 @@ const FEATURED = [
       { text: '七牛直传：取 token 后按区域域名直传，业务字段只存相对 key，展示时拼完整地址，失败回退中转', 依据: 'erp-wxxcx/utils/upload.js' },
       { text: '选品联动：报价单带 id:qty 跳选品页，eventChannel 回传后合并已有行、剔除未选行并实时重算', 依据: 'erp-wxxcx/pages/sales/quote-form.vue' },
       { text: '配置化报表：12 份报表共用一套筛选、列与合计渲染，「复制表格」以制表符拼接进剪贴板', 依据: 'erp-wxxcx/pages/report/detail.vue' },
-      { text: '设计令牌：App.vue 定义页面级 CSS 变量与公共类，全站样式块统一引用令牌', 依据: 'erp-wxxcx/App.vue' },
     ],
   },
   {
@@ -215,7 +204,6 @@ const FEATURED = [
       { text: '送达时段动态生成：当前时间加前置量后按间隔向上取整到刻度；当天已过期时段不再出现，切到次日从 9:00 排到 24:00', 依据: '生鲜积分商城/components/select-delivery-time/select-delivery-time.vue' },
       { text: '到店核销码：购买成功页与订单详情页用 canvas 2d 配合 qrcode 生成核销码图；订单详情每 2.5 秒轮询核销状态并在「待使用」与「已使用」间切换', 依据: '生鲜积分商城/same-city/order-details/order-details.vue' },
       { text: '扫码分流核销：扫码结果按参数拆型，收币码与付币码跳转账页，核销码弹「订单核销」确认框，确认后调核销接口', 依据: '生鲜积分商城/utils/pay-scan-code.js' },
-      { text: '城市状态跨页同步：顶部导航用 mapState 读城市列表与当前城市喂 picker，选中后 commit 写回 Vuex 并 $emit change 通知宿主页', 依据: '生鲜积分商城/components/navbar-top/navbar-top.vue' },
     ],
   },
   {
@@ -227,7 +215,6 @@ const FEATURED = [
       { text: '按住说话上滑取消：接入微信同声传译录音识别，按住说话、上移越过阈值切「取消发送」并上锁，松手校验时长后上传', 依据: 'xianning-technology/components/record/record.vue' },
       { text: '波形语音互斥播放：按秒数生成波形条并用固定种子保证高度稳定，点击或续播时 seek 到已播秒数，事件总线广播让同屏其它语音暂停', 依据: 'xianning-technology/components/playVioce/playVioce.vue' },
       { text: '401 并发排队重登：遇 401 置刷新标记并等待单飞登录，其它请求进队列；登成后当前请求重放并逐条处理队列，失败清登录态并提示「登录已过期，请重新进入」', 依据: 'xianning-technology/util/http.js' },
-      { text: '地图选点限区域：发布页拖动或缩放地图结束后逆地理编码回填地址，关键词联想搜索，城市不符就提示「当前区域暂未开放」且不写区域 id', 依据: 'xianning-technology/pagesA/publish/publish.vue' },
       { text: '课程断点续播：按已看秒数初始化起播点并续播，进度只增记最大观看秒数，十秒节流上报，退出时补报', 依据: 'xianning-technology/pagesA/course/course.vue' },
     ],
   },
@@ -238,10 +225,8 @@ const FEATURED = [
     overview: '港澳跨境包车乘客端与司机端双端小程序：乘客选择行程、使用优惠下单支付，司机在抢单大厅接单并推进行程状态。前端负责双端页面、五列时间选择器、订单状态流转与司机位置轮询等模块。',
     points: [
       { text: '五列联动：年月日时分按配置跨度与最短提前分钟逐列裁剪，非法范围提示「时间范围无效（开始时间晚于结束时间）」', 依据: '港澳租车原新改/components/time-picker-wrapper/time-picker-wrapper.vue' },
-      { text: '优惠试算：按券与积分调预览接口重算实付，积分超上限截断，提交后拉起微信支付', 依据: '港澳租车原新改/pages/zhuche-pay/zhuche-pay.vue' },
       { text: '抢单大厅：司机端每 10 秒轮询公单，onHide 清定时器，按「今天」「明天以后」切换列表', 依据: '港澳租车司机端原新改/pages/index/index.vue' },
       { text: '行程推进：状态 6–8 逐级确认到达乘客点、已接到乘客与到达目的地，按权限拨乘客或客服，大陆号补 +86', 依据: '港澳租车司机端原新改/pages/map-detail/map-detail2.vue' },
-      { text: '乘客跟踪：订单进入状态 6 到 9 后每 5 秒轮询司机位置，组件卸载时清掉定时器', 依据: '港澳租车原新改/pages/order-detail/order-detail.vue' },
     ],
   },
   {
@@ -254,7 +239,6 @@ const FEATURED = [
       { text: '刷新队列：100/401/403 并发进 requestQueue 等单飞刷新重放，超 3 次转静默重登单例', 依据: '陪玩/request/ajax.js' },
       { text: '主动续期：登录以 code 与租户 appid 换 token 并记时，每 30 分钟检查，满 23 小时提前刷新', 依据: '陪玩/request/auth.js' },
       { text: '自定义下单：custom_form.fields 按控件渲染并校验必填，选打手走全局事件，时长乘单价算实付', 依据: '陪玩/pages/order/create.vue' },
-      { text: '双通道支付：并行取订单与余额，余额不足禁用余额，返回 pay_params 才拉起 requestPayment', 依据: '陪玩/pages/order/pay.vue' },
     ],
   },
 ];

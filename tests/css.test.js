@@ -2,6 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const { FEATURED } = require('../content/featured.js');
+const { WORKS } = require('../content/works.js');
+const ALL = [...FEATURED, ...WORKS];
 
 const css = fs.readFileSync(require.resolve('../css/style.css'), 'utf8');
 
@@ -19,7 +21,7 @@ test('核心 token 与版式一致（中文三处调整除外）', () => {
 });
 
 test('每个精选 slug 都有浅色与深色 accent 规则', () => {
-  for (const f of FEATURED) {
+  for (const f of ALL) {
     assert.ok(css.includes(`.c-${f.slug}`), `缺 .c-${f.slug}`);
     assert.ok(css.includes(f.accent.light), `缺 .c-${f.slug} 浅色值 ${f.accent.light}`);
     assert.ok(css.includes(f.accent.dark), `缺 .c-${f.slug} 深色值 ${f.accent.dark}`);
@@ -154,7 +156,7 @@ function accentMap(src, cond) {
 
 function assertAccentPairing(src) {
   const light = {}, dark = {};
-  for (const f of FEATURED) { light[f.slug] = f.accent.light; dark[f.slug] = f.accent.dark; }
+  for (const f of ALL) { light[f.slug] = f.accent.light; dark[f.slug] = f.accent.dark; }
   assert.deepStrictEqual(accentMap(src), light, '浅色块的 .c-<slug> ↔ accent.light 配对不符（两条互换、深浅顶包都在这红）');
   assert.deepStrictEqual(accentMap(src, DARK_COND), dark, '深色块的 .c-<slug> ↔ accent.dark 配对不符');
 }
